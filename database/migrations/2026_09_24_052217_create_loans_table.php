@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::disableForeignKeyConstraints();
 
         Schema::create('loans', function (Blueprint $table) {
-            $table->bigInteger('id_loan')->primary()->autoIncrement();
+            $table->id('id_loan');
             $table->bigInteger('id_student');
             $table->foreign('id_student')->references('id_student')->on('students');
             $table->bigInteger('id_laptop');
@@ -28,7 +28,7 @@ return new class extends Migration
             $table->dateTime('return_at')->nullable();
             $table->string('room', 100);
             $table->string('student_room', 100)->nullable();
-            $table->enum('status', ["dipinjam","dikembalikan"]);
+            $table->enum('status', ['dipinjam', 'dikembalikan']);
         });
 
         Schema::enableForeignKeyConstraints();

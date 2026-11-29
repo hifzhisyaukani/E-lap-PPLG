@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('majors', function (Blueprint $table) {
-            $table->bigInteger('id_major')->primary()->autoIncrement();
+            $table->id('id_major');
             $table->string('name_major', 100);
         });
     }

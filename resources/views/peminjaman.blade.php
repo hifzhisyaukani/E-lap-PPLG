@@ -6,224 +6,584 @@
         body {
             overflow-x: hidden;
         }
+
+        #laptop-list {
+            max-height: 220px;
+            overflow-y: auto;
+            padding-right: 6px;
+            scrollbar-gutter: stable;
+        }
+
+        #laptop-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #laptop-list::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+
+        #laptop-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
     </style>
 @endpush
 
 @section('content')
     <div class="container-fluid p-4">
-        <!-- HEADER HALAMAN -->
         <div class="d-flex justify-content-between align-items-center pb-3 mb-4 border-bottom">
             <div>
-                <h1 class="h3 fw-bold text-dark mb-1">Registrasi Peminjaman Baru</h1>
+                <h1 class="h4 fw-bold text-dark mb-1">Registrasi Peminjaman Baru</h1>
                 <p class="text-muted small mb-0">Identifikasi siswa, pilih laptop, dan catat penanggung jawab peminjaman</p>
             </div>
-            <div
-                style="display: flex; align-items: center; gap: 8px; padding: 8px 16px; background-color: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 9999px; font-size: 13px; font-weight: 500; color: #0F172A;">
-                <svg style="width: 16px; height: 16px; color: #64748B;" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
-                    <line x1="16" x2="16" y1="2" y2="6" />
-                    <line x1="8" x2="8" y1="2" y2="6" />
-                    <line x1="3" x2="21" y1="10" y2="10" />
-                </svg>
+            <div class="d-flex align-items-center gap-2 px-3 py-2 bg-white border rounded-pill small">
                 <span id="current-date">Memuat tanggal...</span>
             </div>
         </div>
 
-        <!-- MAIN CONTENT GRID -->
-        <div class="row g-4">
-            <!-- KOLOM KIRI: SCANNER & DATA SISWA -->
-            <div class="col-lg-5 col-xl-5">
-                <div class="d-flex flex-column gap-4">
+        <form action="{{ route('peminjaman.store') }}" method="POST" id="loan-form">
+            @csrf
+            <input type="hidden" name="id_student" id="id_student" value="{{ old('id_student') }}">
+            <input type="hidden" name="reservation_id" id="reservation_id" value="{{ old('reservation_id') }}">
 
-                    <!-- CARD PINDAI KARTU -->
-                    <div class="card border-0 shadow-sm rounded-4 p-4">
-                        <div class="d-flex align-items-center gap-2 mb-3">
-                            <span class="bg-primary rounded p-1 d-inline-flex">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="white"
-                                    class="bi bi-qr-code-scan" viewBox="0 0 16 16">
-                                    <path
-                                        d="M0 .5A.5.5 0 0 1 .5 0h3a.5.5 0 0 1 0 1H1v2.5a.5.5 0 0 1-1 0zm12 0a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-1 0V1h-2.5a.5.5 0 0 1-.5-.5M.5 12a.5.5 0 0 1 .5.5V15h2.5a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5v-3a.5.5 0 0 1 .5-.5m15 0a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1 0-1H15v-2.5a.5.5 0 0 1 .5-.5" />
-                                </svg>
-                            </span>
-                            <h2 class="h6 fw-bold text-dark mb-0">Pindai Kartu Siswa</h2>
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <div class="d-flex flex-column gap-4">
+                        <div class="card border-0 shadow-sm rounded-4 p-4">
+                            <h2 class="h6 fw-bold text-dark mb-3">Identifikasi Siswa</h2>
+
+                            <div class="card border-0 bg-light rounded-3 p-3 mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-bold text-dark small">Scan QR NIS Siswa</span>
+                                    <button type="button" id="start-qr" class="btn btn-outline-primary btn-sm fw-bold">
+                                        Mulai Scan
+                                    </button>
+                                </div>
+                                <div id="qr-reader" class="rounded-3 overflow-hidden d-none"></div>
+                                <div id="qr-message" class="small text-muted mt-2">
+                                    Kamera belum dimulai.
+                                </div>
+                            </div>
+
+                            <label for="nis" class="form-label text-muted small fw-semibold">NIS</label>
+                            <div class="input-group">
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="nis"
+                                    name="nis"
+                                    maxlength="20"
+                                    value="{{ old('nis') }}"
+                                    placeholder="Masukkan NIS siswa"
+                                >
+                                <button type="button" class="btn btn-primary fw-bold" id="find-student">
+                                    Cari
+                                </button>
+                            </div>
+                            <div id="student-message" class="small mt-2"></div>
+                            <div id="booking-message" class="alert alert-success small mt-3 mb-0 d-none"></div>
                         </div>
 
-                        <!-- AREA KAMERA / SCANNER -->
-                        <div class="bg-dark rounded-3 d-flex flex-column justify-content-center align-items-center position-relative overflow-hidden mb-3"
-                            style="height: 180px;">
-                            <div class="w-100 border-bottom border-light border-2 opacity-50 position-absolute"
-                                style="top: 50%;"></div>
-                            <small class="text-white-50">Kamera Aktif / Menunggu Kartu...</small>
-                        </div>
-
-                        <div class="d-flex justify-content-between align-items-center gap-3">
-                            <span class="text-muted small">Arahkan kartu siswa ke kamera atau masukkan NIS secara
-                                manual</span>
-                            <button class="btn btn-outline-primary btn-sm rounded-3 fw-bold flex-shrink-0 px-3 py-2">
-                                Input NIS Manual
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- CARD DATA SISWA TERDETEKSI -->
-                    <div class="card border border-success shadow-sm rounded-4 p-4 bg-white">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="bg-success rounded p-1 d-inline-flex">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="white"
-                                        class="bi bi-person-check-fill" viewBox="0 0 16 16">
-                                        <path fill-rule="evenodd"
-                                            d="M15.854 5.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 0 1 .708-.708L12.5 7.793l2.646-2.647a.5.5 0 0 1 .708 0" />
-                                        <path d="M1 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6" />
-                                    </svg>
-                                </span>
+                        <div class="card border shadow-sm rounded-4 p-4 bg-white d-none" id="student-card">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h2 class="h6 fw-bold text-dark mb-0">Data Siswa Terdeteksi</h2>
+                                <span class="badge bg-success-subtle text-success fw-bold">VALID</span>
                             </div>
-                            <span class="badge bg-success-subtle text-success fw-bold px-2 py-1 rounded">VALID</span>
-                        </div>
 
-                        <hr class="text-muted opacity-25 my-2">
+                            <hr class="text-muted opacity-25 my-2">
 
-                        <div class="d-flex flex-column gap-3 mt-2">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted small fw-medium">Nama Lengkap</span>
-                                <span class="fw-bold text-dark fs-7">Muhammad Fathur Rahman</span>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted small fw-medium">Nomor Induk Siswa</span>
-                                <span class="fw-semibold text-dark fs-7">212210459</span>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="text-muted small fw-medium">Kelas Kejuruan</span>
-                                <span class="fw-bold text-primary fs-7">XII PPLG 2 (RPL)</span>
+                            <div class="d-flex flex-column gap-3 mt-2">
+                                <div class="d-flex justify-content-between gap-3">
+                                    <span class="text-muted small">Nama Lengkap</span>
+                                    <span class="fw-bold text-dark text-end" id="student-name">-</span>
+                                </div>
+                                <div class="d-flex justify-content-between gap-3">
+                                    <span class="text-muted small">Nomor Induk Siswa</span>
+                                    <span class="fw-semibold text-dark" id="student-nis">-</span>
+                                </div>
+                                <div class="d-flex justify-content-between gap-3">
+                                    <span class="text-muted small">Kelas / Jurusan</span>
+                                    <span class="fw-bold text-primary text-end" id="student-rombel">-</span>
+                                </div>
                             </div>
                         </div>
                     </div>
+                </div>
 
+                <div class="col-lg-7">
+                    <div class="card border-0 shadow-sm rounded-4 p-4">
+                        <div class="mb-4">
+                            <h2 class="h6 fw-bold text-dark mb-1">Pilih Laptop Tersedia</h2>
+                            <p class="text-muted small mb-3">Pilih satu laptop yang akan dipinjamkan kepada siswa.</p>
+
+                            <input
+                                type="text"
+                                class="form-control mb-3"
+                                id="laptop-search"
+                                placeholder="Cari model atau nomor laptop..."
+                            >
+
+                            <div class="d-flex flex-column gap-2" id="laptop-list">
+                                @forelse ($laptops as $laptop)
+                                    <label class="laptop-item p-3 bg-white border rounded-3 d-flex align-items-center gap-3 cursor-pointer">
+                                        <input
+                                            type="radio"
+                                            name="id_laptop"
+                                            value="{{ $laptop->id_laptop }}"
+                                            data-laptop-id="{{ $laptop->id_laptop }}"
+                                            class="form-check-input mt-0"
+                                            {{ old('id_laptop') == $laptop->id_laptop ? 'checked' : '' }}
+                                        >
+                                        <div class="w-100 laptop-detail">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <span class="fw-bold text-dark">{{ $laptop->serial_number }}</span>
+                                                @if ($laptop->condition === 'baik')
+                                                    <span class="badge bg-success-subtle text-success fw-bold">BAIK</span>
+                                                @elseif ($laptop->condition === 'kurang_baik')
+                                                    <span class="badge bg-warning-subtle text-warning fw-bold">KURANG BAIK</span>
+                                                @else
+                                                    <span class="badge bg-danger-subtle text-danger fw-bold">RUSAK</span>
+                                                @endif
+                                            </div>
+                                            <span class="text-muted small fw-medium d-block">{{ $laptop->name }}</span>
+                                        </div>
+                                    </label>
+                                @empty
+                                    <div class="alert alert-warning mb-0">Tidak ada laptop tersedia saat ini.</div>
+                                @endforelse
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h2 class="h6 fw-bold text-dark mb-1">Informasi Peminjaman</h2>
+                            <div class="row g-3 mt-1">
+                                <div class="col-md-12">
+                                    <label for="id_teacher" class="form-label text-muted small fw-semibold mb-1">Guru Penanggung Jawab</label>
+                                    <select name="id_teacher" id="id_teacher" class="form-select" required>
+                                        <option value="">Pilih guru penanggung jawab</option>
+                                        @foreach ($teachers as $teacher)
+                                            <option value="{{ $teacher->id_teacher }}" {{ (string) old('id_teacher') === (string) $teacher->id_teacher ? 'selected' : '' }}>
+                                                {{ $teacher->name }}
+                                                @if ($teacher->subject)
+                                                    - {{ $teacher->subject }}
+                                                @endif
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @error('id_teacher')
+                                        <div class="text-danger small mt-1">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="room" class="form-label text-muted small fw-semibold mb-1">Ruang Pengambilan/Pinjam</label>
+                                    <select name="room" id="room" class="form-select" required>
+                                        <option value="">Pilih ruang pengambilan</option>
+                                        <option value="Ruang 202" {{ old('room') === 'Ruang 202' ? 'selected' : '' }}>202</option>
+                                        <option value="Ruang 321" {{ old('room') === 'Ruang 321' ? 'selected' : '' }}>321</option>
+                                    </select>
+                                    @error('room')
+                                        <div class="text-danger small mt-1">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="student_room" class="form-label text-muted small fw-semibold mb-1">Ruang Siswa Pakai Laptop</label>
+                                    <input type="text" name="student_room" id="student_room" class="form-control" value="{{ old('student_room') }}" placeholder="Contoh : 130">
+                                    @error('student_room')
+                                        <div class="text-danger small mt-1">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="form-label text-muted small fw-semibold mb-0">Waktu Peminjaman</label>
+                                        <button type="button" class="btn btn-link text-primary p-0 text-decoration-none fw-semibold" style="font-size: 11px;" id="btn-set-now">
+                                            Sekarang (Hari Ini)
+                                        </button>
+                                    </div>
+                                    <input type="hidden" name="borrowed_at" id="borrowed_at" value="{{ old('borrowed_at', now()->format('Y-m-d\TH:i')) }}">
+                                    <div class="input-group">
+                                        <input type="date" id="borrowed_date" class="form-control" value="{{ old('borrowed_at') ? substr(old('borrowed_at'), 0, 10) : now()->format('Y-m-d') }}" required>
+                                        <select id="borrowed_time" class="form-select" style="max-width: 115px;" required>
+                                            @for ($h = 6; $h <= 17; $h++)
+                                                @foreach (['00', '15', '30', '45'] as $m)
+                                                    @php $timeVal = sprintf('%02d:%s', $h, $m); @endphp
+                                                    <option value="{{ $timeVal }}" {{ now()->format('H:i') >= $timeVal && now()->format('H:i') < sprintf('%02d:%02d', $h, (int)$m + 15) ? 'selected' : '' }}>
+                                                        {{ $timeVal }}
+                                                    </option>
+                                                @endforeach
+                                            @endfor
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="form-label text-muted small fw-semibold mb-0">Batas Waktu Peminjaman</label>
+                                        <span class="text-primary small fw-semibold" style="font-size: 11px;">Pilihan Cepat:</span>
+                                    </div>
+                                    <input type="hidden" name="due_at" id="due_at" value="{{ old('due_at') }}">
+                                    <div class="input-group">
+                                        <input type="date" id="due_date" class="form-control" value="{{ old('due_at') ? substr(old('due_at'), 0, 10) : now()->format('Y-m-d') }}" required>
+                                        <select id="due_time" class="form-select" style="max-width: 115px;" required>
+                                            @for ($h = 7; $h <= 18; $h++)
+                                                @foreach (['00', '15', '30', '45'] as $m)
+                                                    @php $timeVal = sprintf('%02d:%s', $h, $m); @endphp
+                                                    <option value="{{ $timeVal }}" {{ $timeVal === '15:00' ? 'selected' : '' }}>
+                                                        {{ $timeVal }}
+                                                    </option>
+                                                @endforeach
+                                            @endfor
+                                        </select>
+                                    </div>
+                                    <!-- Tombol Cepat Menentukan Batas Waktu -->
+                                    <div class="d-flex gap-1 mt-2 flex-wrap" id="preset-time-buttons">
+                                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 rounded-pill" style="font-size: 11px;" data-hours="1">+1 Jam</button>
+                                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 rounded-pill" style="font-size: 11px;" data-hours="2">+2 Jam</button>
+                                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 rounded-pill" style="font-size: 11px;" data-hours="3">+3 Jam</button>
+                                        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 rounded-pill" style="font-size: 11px;" data-time="15:00">s/d 15:00 (Pulang)</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold py-3 rounded-3" id="submit-loan">
+                            Konfirmasi Peminjaman
+                        </button>
+                    </div>
                 </div>
             </div>
-
-            <!-- KOLOM KANAN: PILIH LAPTOP & INFORMASI PENANGGUNG JAWAB -->
-            <div class="col-lg-7 col-xl-7">
-                <div class="card border-0 shadow-sm rounded-4 p-4">
-
-                    <!-- PILIH LAPTOP TERSEDIA -->
-                    <div class="mb-4">
-                        <h2 class="h6 fw-bold text-dark mb-1">Pilih Laptop Tersedia</h2>
-                        <p class="text-muted small mb-3">Pilih satu laptop yang akan dipinjamkan kepada siswa.</p>
-
-                        <!-- SEARCH BAR -->
-                        <div class="input-group mb-3">
-                            <span class="input-group-text bg-light border-end-0 text-muted">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
-                                    class="bi bi-search" viewBox="0 0 16 16">
-                                    <path
-                                        d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0" />
-                                </svg>
-                            </span>
-                            <input type="text" class="form-control bg-light border-start-0 text-muted small"
-                                placeholder="Cari model atau nomor laptop...">
-                        </div>
-
-                        <!-- LIST LAPTOP -->
-                        <div class="d-flex flex-column gap-2">
-                            <!-- ITEM 1 (TERPILIH) -->
-                            <label
-                                class="p-3 bg-white border border-2 border-primary rounded-3 d-flex align-items-center gap-3 cursor-pointer">
-                                <input type="radio" name="laptop_id" value="1" class="form-check-input mt-0" checked>
-                                <div class="w-100">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="fw-bold text-dark">L-PPLG-012</span>
-                                        <span class="badge bg-success-subtle text-success fw-bold">BAIK</span>
-                                    </div>
-                                    <span class="text-muted small fw-medium d-block">Lenovo ThinkPad L14 Gen 2</span>
-                                </div>
-                            </label>
-
-                            <!-- ITEM 2 -->
-                            <label class="p-3 bg-white border rounded-3 d-flex align-items-center gap-3 cursor-pointer">
-                                <input type="radio" name="laptop_id" value="2" class="form-check-input mt-0">
-                                <div class="w-100">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="fw-bold text-dark">L-PPLG-015</span>
-                                        <span class="badge bg-success-subtle text-success fw-bold">BAIK</span>
-                                    </div>
-                                    <span class="text-muted small fw-medium d-block">Asus ExpertBook P14</span>
-                                </div>
-                            </label>
-
-                            <!-- ITEM 3 -->
-                            <label class="p-3 bg-white border rounded-3 d-flex align-items-center gap-3 cursor-pointer">
-                                <input type="radio" name="laptop_id" value="3" class="form-check-input mt-0">
-                                <div class="w-100">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="fw-bold text-dark">L-PPLG-003</span>
-                                        <span class="badge bg-warning-subtle text-warning fw-bold">ADA LECET</span>
-                                    </div>
-                                    <span class="text-muted small fw-medium d-block">Lenovo ThinkPad L14 Gen 2</span>
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- FORM PENANGGUNG JAWAB -->
-                    <div class="mb-4">
-                        <h2 class="h6 fw-bold text-dark mb-1">Informasi Penanggung Jawab</h2>
-                        <p class="text-muted small mb-3">Catat penanggung jawab peminjaman sebelum konfirmasi.</p>
-
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label text-muted small fw-semibold mb-1">Guru / Laboran Penyerah</label>
-                                <input type="text" class="form-control bg-light border-0 fw-semibold text-dark"
-                                    value="Pak Ahmad" readonly>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-muted small fw-semibold mb-1">Ruang Penggunaan</label>
-                                <input type="text" class="form-control bg-light border-0 fw-semibold text-dark"
-                                    value="Laboratorium PPLG">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-muted small fw-semibold mb-1">Guru Penanggung Jawab</label>
-                                <input type="text" class="form-control bg-light border-0 fw-semibold text-dark"
-                                    value="Ibu Rina Widyastuti">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-muted small fw-semibold mb-1">Lokasi Peminjam Saat Ini</label>
-                                <input type="text" class="form-control bg-light border-0 fw-semibold text-dark"
-                                    value="Ruang 12 PPLG">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ALERT BATAS WAKTU -->
-                    <div class="bg-light border rounded-3 p-3 mb-4">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <span class="fw-bold text-dark small">Batas Waktu Peminjaman</span>
-                            <span class="badge bg-success-subtle text-success fw-bold">08.00-15.00</span>
-                        </div>
-                        <p class="text-muted small mb-0">Pastikan siswa mengembalikan laptop pada jam yang telah ditentukan.
-                        </p>
-                    </div>
-
-                    <!-- SUBMIT BUTTON -->
-                    <button type="submit"
-                        class="btn btn-primary btn-lg w-100 fw-bold py-3 rounded-3 shadow-sm d-flex align-items-center justify-content-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor"
-                            class="bi bi-check-circle-fill" viewBox="0 0 16 16">
-                            <path
-                                d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z" />
-                        </svg>
-                        Konfirmasi Peminjaman
-                    </button>
-
-                </div>
-            </div>
-        </div>
+        </form>
     </div>
 @endsection
 
-{{-- Pindahkan script ke stack script bawaan Blade --}}
 @push('script')
-    <script>document.addEventListener("DOMContentLoaded", function () { const today = new Date(); const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }; const formattedDate = today.toLocaleDateString('id-ID', options); const dateElement = document.getElementById("current-date"); if (dateElement) { dateElement.textContent = formattedDate; } }); </script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const borrowedDate = document.getElementById('borrowed_date');
+            const borrowedTime = document.getElementById('borrowed_time');
+            const borrowedAtInput = document.getElementById('borrowed_at');
+
+            const dueDate = document.getElementById('due_date');
+            const dueTime = document.getElementById('due_time');
+            const dueAtInput = document.getElementById('due_at');
+
+            function syncBorrowedAt() {
+                if (borrowedDate.value && borrowedTime.value) {
+                    borrowedAtInput.value = `${borrowedDate.value}T${borrowedTime.value}`;
+                }
+            }
+
+            function syncDueAt() {
+                if (dueDate.value && dueTime.value) {
+                    dueAtInput.value = `${dueDate.value}T${dueTime.value}`;
+                }
+            }
+
+            borrowedDate.addEventListener('change', syncBorrowedAt);
+            borrowedTime.addEventListener('change', syncBorrowedAt);
+            dueDate.addEventListener('change', syncDueAt);
+            dueTime.addEventListener('change', syncDueAt);
+            syncBorrowedAt();
+            syncDueAt();
+
+            // Tombol "Sekarang (Hari Ini)"
+            const btnSetNow = document.getElementById('btn-set-now');
+            btnSetNow?.addEventListener('click', function () {
+                const now = new Date();
+                const pad = num => String(num).padStart(2, '0');
+                borrowedDate.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+                // Bulatkan ke 15 menit terdekat
+                const minutes = Math.floor(now.getMinutes() / 15) * 15;
+                const roundedTime = `${pad(now.getHours())}:${pad(minutes)}`;
+
+                // Cari opsi terdekat atau set value
+                let found = false;
+                for (let opt of borrowedTime.options) {
+                    if (opt.value === roundedTime) {
+                        borrowedTime.value = roundedTime;
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    borrowedTime.value = `${pad(now.getHours())}:00`;
+                }
+
+                syncBorrowedAt();
+            });
+
+            // Preset Jam Cepat Batas Waktu
+            document.querySelectorAll('#preset-time-buttons button').forEach(button => {
+                button.addEventListener('click', function () {
+                    const pad = num => String(num).padStart(2, '0');
+                    const baseDateStr = borrowedDate.value ? borrowedDate.value : new Date().toISOString().split('T')[0];
+                    const [baseHour, baseMin] = (borrowedTime.value || '08:00').split(':').map(Number);
+
+                    dueDate.value = baseDateStr;
+
+                    if (this.dataset.hours) {
+                        const hoursToAdd = parseInt(this.dataset.hours, 10);
+                        let targetHour = baseHour + hoursToAdd;
+                        if (targetHour > 18) targetHour = 18;
+                        const targetMinStr = pad(Math.floor(baseMin / 15) * 15);
+                        dueTime.value = `${pad(targetHour)}:${targetMinStr}`;
+                    } else if (this.dataset.time) {
+                        dueTime.value = this.dataset.time;
+                    }
+
+                    syncDueAt();
+
+                    document.querySelectorAll('#preset-time-buttons button').forEach(b => b.classList.replace('btn-primary', 'btn-outline-primary'));
+                    this.classList.replace('btn-outline-primary', 'btn-primary');
+                });
+            });
+            const dateElement = document.getElementById('current-date');
+            if (dateElement) {
+                dateElement.textContent = new Date().toLocaleDateString('id-ID', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+            }
+
+            const nisInput = document.getElementById('nis');
+            const findButton = document.getElementById('find-student');
+            const studentCard = document.getElementById('student-card');
+            const studentMessage = document.getElementById('student-message');
+            const bookingMessage = document.getElementById('booking-message');
+            const reservationInput = document.getElementById('reservation_id');
+            const startQrButton = document.getElementById('start-qr');
+            const qrReader = document.getElementById('qr-reader');
+            const qrMessage = document.getElementById('qr-message');
+
+            let html5QrCode = null;
+            let qrAlreadyFound = false;
+
+            async function stopQrScanner() {
+                if (!html5QrCode) {
+                    return;
+                }
+
+                try {
+                    await html5QrCode.stop();
+                    html5QrCode.clear();
+                } catch (error) {
+                    // Kamera mungkin sudah berhenti.
+                }
+
+                html5QrCode = null;
+                qrReader?.classList.add('d-none');
+
+                if (startQrButton) {
+                    startQrButton.textContent = 'Mulai Scan';
+                }
+            }
+
+            async function startQrScanner() {
+                if (typeof Html5Qrcode === 'undefined') {
+                    qrMessage.className = 'small text-danger mt-2';
+                    qrMessage.textContent = 'Library HTML5 QR Scanner belum dimuat.';
+                    return;
+                }
+
+                if (html5QrCode) {
+                    await stopQrScanner();
+                    return;
+                }
+
+                html5QrCode = new Html5Qrcode('qr-reader');
+                qrAlreadyFound = false;
+                qrReader.classList.remove('d-none');
+                startQrButton.textContent = 'Matikan Kamera';
+
+                try {
+                    await html5QrCode.start(
+                        { facingMode: 'environment' },
+                        { fps: 10, qrbox: { width: 250, height: 250 } },
+                        async function (decodedText) {
+                            if (qrAlreadyFound) {
+                                return;
+                            }
+
+                            qrAlreadyFound = true;
+                            let nis = decodedText.trim();
+
+                            if (nis.includes('|')) {
+                                const [type, value] = nis.split('|');
+
+                                if (type.trim().toUpperCase() !== 'SISWA') {
+                                    qrMessage.className = 'small text-danger mt-2';
+                                    qrMessage.textContent = 'QR ini bukan QR kartu siswa.';
+                                    qrAlreadyFound = false;
+                                    return;
+                                }
+
+                                nis = value.trim();
+                            }
+
+                            if (nis.startsWith('{')) {
+                                try {
+                                    const qrData = JSON.parse(nis);
+                                    nis = String(qrData.nis || '').trim();
+                                } catch (error) {
+                                    qrMessage.className = 'small text-danger mt-2';
+                                    qrMessage.textContent = 'Format QR siswa tidak valid.';
+                                    qrAlreadyFound = false;
+                                    return;
+                                }
+                            }
+
+                            if (!nis) {
+                                qrMessage.className = 'small text-danger mt-2';
+                                qrMessage.textContent = 'QR tidak berisi NIS siswa.';
+                                qrAlreadyFound = false;
+                                return;
+                            }
+
+                            nisInput.value = nis;
+                            qrMessage.className = 'small text-success mt-2';
+                            qrMessage.textContent = 'QR berhasil dipindai. Mencari siswa...';
+
+                            await stopQrScanner();
+                            await findStudent();
+                        },
+                        function () {}
+                    );
+
+                    qrMessage.className = 'small text-success mt-2';
+                    qrMessage.textContent = 'Arahkan QR kartu siswa ke kamera.';
+                } catch (error) {
+                    await stopQrScanner();
+                    qrMessage.className = 'small text-danger mt-2';
+                    qrMessage.textContent = 'Kamera gagal dibuka. Izinkan akses kamera browser.';
+                }
+            }
+
+            startQrButton?.addEventListener('click', startQrScanner);
+
+            async function findStudent() {
+                const nis = nisInput.value.trim();
+                studentCard.classList.add('d-none');
+                document.getElementById('id_student').value = '';
+                reservationInput.value = '';
+                bookingMessage.classList.add('d-none');
+                document.querySelectorAll('input[name="id_laptop"]').forEach(function (input) {
+                    input.disabled = false;
+                });
+
+                if (!nis) {
+                    studentMessage.className = 'small mt-2 text-danger';
+                    studentMessage.textContent = 'Masukkan NIS siswa.';
+                    return;
+                }
+
+                studentMessage.className = 'small mt-2 text-muted';
+                studentMessage.textContent = 'Mencari siswa...';
+
+                try {
+                    const response = await fetch(`{{ url('/peminjaman/siswa') }}/` + encodeURIComponent(nis), {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        }
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok || !data.success) {
+                        studentMessage.className = 'small mt-2 text-danger';
+                        studentMessage.textContent = data.message || 'Siswa tidak ditemukan.';
+                        return;
+                    }
+
+                    document.getElementById('id_student').value = data.student.id_student;
+                    document.getElementById('student-name').textContent = data.student.name;
+                    document.getElementById('student-nis').textContent = data.student.nis;
+                    document.getElementById('student-rombel').textContent =
+                        data.student.rombel + (data.student.major ? ' (' + data.student.major + ')' : '');
+
+                    studentCard.classList.remove('d-none');
+                    studentMessage.className = 'small mt-2 text-success';
+                    if (data.booking) {
+                        reservationInput.value = data.booking.id_reservation;
+
+                        const bookedLaptopIds = data.booking.laptops.map(laptop => String(laptop.id_laptop));
+                        const laptopInputs = document.querySelectorAll('input[name="id_laptop"]');
+                        laptopInputs.forEach(function (input) {
+                            input.checked = false;
+                            input.disabled = !bookedLaptopIds.includes(input.dataset.laptopId);
+                            input.closest('.laptop-item')?.classList.remove('border-2', 'border-primary');
+                        });
+
+                        const firstBookedLaptop = Array.from(laptopInputs)
+                            .find(input => bookedLaptopIds.includes(input.dataset.laptopId));
+
+                        if (firstBookedLaptop) {
+                            firstBookedLaptop.checked = true;
+                            firstBookedLaptop.closest('.laptop-item')?.classList.add('border-2', 'border-primary');
+                        }
+
+                        const pickupDetail = data.booking.pickup_note
+                            || `Jadwal booking ${data.booking.booking_date} pukul ${data.booking.start_time}-${data.booking.end_time} di ${data.booking.room}.`;
+                        const remainingCount = data.booking.laptops.length;
+                        bookingMessage.textContent = `Siswa sudah booking ${data.booking.laptops[0]?.serial_number || 'laptop'}. ${pickupDetail}${remainingCount > 1 ? ` Terdapat ${remainingCount} unit yang belum diambil; catat satu unit ini, lalu pindai NIS lagi untuk unit berikutnya.` : ''}`;
+                        bookingMessage.classList.remove('d-none');
+                        studentMessage.textContent = 'Booking disetujui ditemukan; laptop booking dipilih otomatis.';
+
+                        const roomSelect = document.getElementById('room');
+                        const roomOption = Array.from(roomSelect.options)
+                            .find(option => option.value === data.booking.room || option.textContent.trim() === data.booking.room);
+                        if (roomOption) {
+                            roomSelect.value = roomOption.value;
+                        } else {
+                            const newRoomOption = new Option(data.booking.room, data.booking.room, true, true);
+                            roomSelect.add(newRoomOption);
+                        }
+                        document.getElementById('student_room').value = data.booking.room;
+
+                        const dueDateValue = data.booking.booking_date;
+                        const dueTimeValue = data.booking.end_time;
+                        const dueTimeOption = Array.from(dueTime.options).find(option => option.value === dueTimeValue);
+                        if (!dueTimeOption) {
+                            dueTime.add(new Option(dueTimeValue, dueTimeValue, true, true));
+                        }
+                        dueDate.value = dueDateValue;
+                        dueTime.value = dueTimeValue;
+                        syncDueAt();
+                    } else {
+                        studentMessage.textContent = 'Siswa berhasil ditemukan.';
+                    }
+                } catch (error) {
+                    studentMessage.className = 'small mt-2 text-danger';
+                    studentMessage.textContent = 'Terjadi kesalahan saat mencari siswa.';
+                }
+            }
+
+            findButton.addEventListener('click', findStudent);
+            nisInput.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    findStudent();
+                }
+            });
+
+            document.getElementById('laptop-search').addEventListener('input', function (event) {
+                const search = event.target.value.toLowerCase();
+
+                document.querySelectorAll('.laptop-item').forEach(function (item) {
+                    item.classList.toggle('d-none', !item.textContent.toLowerCase().includes(search));
+                });
+            });
+
+            document.querySelectorAll('.laptop-item').forEach(function (item) {
+                item.addEventListener('click', function () {
+                    document.querySelectorAll('.laptop-item').forEach(function (current) {
+                        current.classList.remove('border-2', 'border-primary');
+                    });
+                    item.classList.add('border-2', 'border-primary');
+                });
+            });
+        });
+    </script>
 @endpush

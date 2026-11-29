@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::disableForeignKeyConstraints();
 
         Schema::create('students', function (Blueprint $table) {
-            $table->bigInteger('id_student')->primary()->autoIncrement();
+            $table->id('id_student');
             $table->string('nis', 20)->unique();
             $table->string('name', 100);
             $table->bigInteger('id_major');

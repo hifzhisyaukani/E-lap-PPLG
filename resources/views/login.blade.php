@@ -632,6 +632,19 @@
                             <span>Masuk</span>
                             <i class="fa-solid fa-arrow-right" style="font-size: 0.75rem;"></i>
                         </button>
+
+                        <!-- Link Khusus Murid Booking Laptop Tanpa Login -->
+                        <div class="mt-4 pt-3 border-top text-center">
+                            <p class="small text-muted mb-2">Peminjaman laptop siswa terencana</p>
+                            <a href="{{ route('booking.create') }}" class="btn btn-outline-primary btn-sm rounded-pill w-100 py-2 fw-semibold text-decoration-none">
+                                Ajukan Booking Laptop (Siswa)
+                            </a>
+                            <div class="mt-2">
+                                <a href="{{ route('booking.status') }}" class="small text-decoration-none text-muted">
+                                    Cek Status Pengajuan
+                                </a>
+                            </div>
+                        </div>
                     </form>
                 </div>
             </section>

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Laptop extends Model
 {
     public $timestamps = false;
+
     protected $primaryKey = 'id_laptop';
 
     protected $fillable = [
@@ -17,7 +18,7 @@ class Laptop extends Model
         'condition',
         'status',
         'room',
-        'responsible_user_id'
+        'responsible_user_id',
     ];
 
     public function responsibleUser(): BelongsTo
@@ -43,6 +44,15 @@ class Laptop extends Model
         return $this->hasMany(
             ExamLaptop::class,
             'laptop_id',
+            'id_laptop'
+        );
+    }
+
+    public function reservationLaptops(): HasMany
+    {
+        return $this->hasMany(
+            ReservationLaptop::class,
+            'id_laptop',
             'id_laptop'
         );
     }

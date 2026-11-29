@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::disableForeignKeyConstraints();
 
         Schema::create('exam_laptops', function (Blueprint $table) {
-            $table->bigInteger('id_exam_laptop')->primary()->autoIncrement();
+            $table->id('id_exam_laptop');
             $table->bigInteger('exam_loan_id');
             $table->foreign('exam_loan_id')->references('id_exam_loan')->on('exam_loans');
             $table->bigInteger('laptop_id');

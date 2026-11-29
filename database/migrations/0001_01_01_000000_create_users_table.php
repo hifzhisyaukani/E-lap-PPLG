@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
-            $table->bigInteger('id_user')->primary()->autoIncrement();
+            $table->id('id_user');
             // $table->id();
             // $table->id('id_user');
 
             $table->string('name', 100);
             $table->string('email', 100)->unique();
-            $table->string('password'); 
+            $table->string('password');
             $table->enum('role', ['guru', 'laboran'])->default('guru');
 
             $table->timestamps();

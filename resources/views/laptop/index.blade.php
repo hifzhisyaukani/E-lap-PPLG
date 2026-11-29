@@ -9,24 +9,10 @@
         <!-- HEADER HALAMAN -->
         <div class="d-flex justify-content-between align-items-center pb-3 mb-4 border-bottom">
             <div>
-                <h1 class="h3 fw-bold text-dark mb-1">Data Laptop</h1>
+                <h1 class="h4 fw-bold text-dark mb-1">Data Laptop</h1>
                 <p class="text-muted small mb-0">Kelola inventaris data laptop dengan Yajra DataTables</p>
             </div>
         </div>
-
-        @if (session('success'))
-            <div class="alert alert-success alert-dismissible fade show rounded-3 mb-4" role="alert">
-                {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        @endif
-
-        @if (session('import_errors'))
-            <div class="alert alert-warning alert-dismissible fade show rounded-3 mb-4" role="alert">
-                <strong>Perhatian:</strong> {{ session('import_errors') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        @endif
 
         <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
 
