@@ -64,6 +64,108 @@ Menyediakan sistem autentikasi terpusat (Login dan Logout) bagi staf (guru dan l
 - `email`: `required` (Pesan: *"Email wajib diisi"*)
 - `password`: `required` (Pesan: *"Password wajib diisi"*)
 
+# Middleware & Security Pipeline
+
+Fitur autentikasi merupakan fondasi keamanan utama aplikasi E-lap PPLG yang mengatur gerbang masuk, pencegahan brute-force/CSRF, serta proteksi hak akses pengguna (`role`).
+
+### 1. Daftar Middleware Terkait
+
+| Nama Middleware | Alias / Komponen | Lokasi / Handler | Fungsi & Perilaku |
+|---|---|---|---|
+| **ValidateCsrfToken** | `Illuminate\Foundation\Http\Middleware\ValidateCsrfToken` | Web Middleware Group | Memvalidasi token CSRF pada form `POST /login` dan `POST /logout` (`@csrf`) untuk mencegah serangan *Cross-Site Request Forgery*. Menghasilkan HTTP 419 jika token usang atau tidak sah. |
+| **Authenticate** | `auth` | `Illuminate\Auth\Middleware\Authenticate` | Mencegat akses dari tamu (*guest*) ke seluruh rute inventaris (`/dashboard`, `/peminjaman`, `/laptop`, dll.). Jika belum terautentikasi, tamu dialihkan ke halaman login (`/`). |
+| **RedirectIfAuthenticated** | `guest` | `Illuminate\Auth\Middleware\RedirectIfAuthenticated` | Mengalihkan pengguna yang sudah login ketika mencoba mengakses form login kembali (`/`), langsung diteruskan menuju `/dashboard`. |
+| **RoleGuard (Role Verification)** | Custom Role Check | `LoginController@login` / `app/Http/Middleware/RoleMiddleware.php` | Memastikan pengguna yang berhasil diautentikasi memiliki peran yang valid (`guru` atau `laboran`). Pengguna dengan peran tidak berizin otomatis ditolak dan sesi segera dihancurkan. |
+
+---
+
+### 2. Implementasi Kodingan Middleware
+
+#### A. Kodingan Custom Role Middleware (`RoleMiddleware`)
+Middleware untuk memeriksa apakah pengguna yang sedang login memiliki salah satu role yang diizinkan:
+```php
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+class RoleMiddleware
+{
+    /**
+     * Handle an incoming request.
+     * Memeriksa role pengguna (misal: 'guru', 'laboran').
+     */
+    public function handle(Request $request, Closure $next, ...$roles): Response
+    {
+        if (!Auth::check()) {
+            return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $user = Auth::user();
+
+        if (!in_array($user->role, $roles)) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('error', 'Role akun Anda tidak memiliki akses ke fitur ini.');
+        }
+
+        return $next($request);
+    }
+}
+```
+
+#### B. Kodingan Proteksi Guest / RedirectIfAuthenticated
+```php
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+
+class RedirectIfAuthenticated
+{
+    public function handle(Request $request, Closure $next, string ...$guards): Response
+    {
+        $guards = empty($guards) ? [null] : $guards;
+
+        foreach ($guards as $guard) {
+            if (Auth::guard($guard)->check()) {
+                return redirect()->route('dashboard');
+            }
+        }
+
+        return $next($request);
+    }
+}
+```
+
+#### C. Konfigurasi Kernel / Bootstrap Middleware
+Pada Laravel 11 (`bootstrap/app.php`), alias middleware didaftarkan secara elegan:
+```php
+use App\Http\Middleware\RoleMiddleware;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Middleware;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'role' => RoleMiddleware::class,
+        ]);
+    })->create();
+```
+
+---
+
 # View (Blade)
 
 1. **`resources/views/login.blade.php` (mewarisi `resources/views/layout/login.blade.php`):**

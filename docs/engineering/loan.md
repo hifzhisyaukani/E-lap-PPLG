@@ -67,6 +67,72 @@ Mencatat registrasi peminjaman unit laptop oleh siswa melalui identifikasi NIS (
 - `room`: `required|string|max:100`
 - `student_room`: `nullable|string|max:100`
 
+---
+
+# Middleware & Request Pipeline
+
+Modul Sirkulasi Peminjaman merupakan area sensitif pencatatan aset inventaris yang membutuhkan proteksi autentikasi staf, validasi CSRF, dan pencegahan peminjaman ganda (*concurrency control*).
+
+### 1. Daftar Middleware Terkait
+
+| Nama Middleware | Alias / Komponen | Peran dalam Sirkulasi |
+|---|---|---|
+| **Authenticate** | `auth` | Menjamin hanya petugas laboratorium dan guru resmi yang dapat membuka loket peminjaman (`/peminjaman`) dan mengeksekusi `POST /peminjaman`. |
+| **ValidateCsrfToken** | Web Group | Memvalidasi integritas request transaksi agar terbebas dari pemalsuan eksternal. |
+| **EnsureStudentHasNoActiveLoan (Business Rule)** | Controller / Pipeline Inspection | Memastikan siswa yang teridentifikasi tidak sedang meminjam unit laptop lain yang belum dikembalikan sebelum proses penyerahan diproses. |
+| **EnsureLaptopIsAvailable (Business Rule)** | Concurrency Lock | Memverifikasi laptop berstatus `'tersedia'` dengan klausa `lockForUpdate()` dalam `DB::transaction()` untuk mengeliminasi *race condition*. |
+
+---
+
+### 2. Implementasi Kodingan Middleware
+
+Penerapan middleware pada rute peminjaman (`routes/web.php`):
+```php
+Route::middleware('auth')->group(function () {
+    Route::get('/peminjaman', [LoanController::class, 'index'])->name('peminjaman');
+    Route::get('/peminjaman/siswa/{nis}', [LoanController::class, 'findStudent'])->name('peminjaman.student.lookup');
+    Route::post('/peminjaman', [LoanController::class, 'store'])->name('peminjaman.store');
+});
+```
+
+Contoh kodingan middleware proteksi peminjaman siswa aktif (`EnsureStudentHasNoActiveLoan`):
+```php
+namespace App\Http\Middleware;
+
+use Closure;
+use App\Models\Loan;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+class EnsureStudentHasNoActiveLoan
+{
+    /**
+     * Handle an incoming request.
+     * Mencegah siswa meminjam laptop baru jika masih ada unit yang berstatus 'dipinjam'.
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        $studentId = $request->input('id_student');
+
+        if ($studentId) {
+            $hasActiveLoan = Loan::where('id_student', $studentId)
+                ->where('status', 'dipinjam')
+                ->exists();
+
+            if ($hasActiveLoan) {
+                throw ValidationException::withMessages([
+                    'id_student' => 'Siswa yang bersangkutan masih memiliki peminjaman laptop aktif yang belum dikembalikan.',
+                ]);
+            }
+        }
+
+        return $next($request);
+    }
+}
+```
+
+---
+
 # View & Frontend Scanner (Blade)
 
 **File:** `resources/views/peminjaman.blade.php` (mewarisi `resources/views/layout/app.blade.php`)

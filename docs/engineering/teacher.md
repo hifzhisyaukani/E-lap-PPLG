@@ -61,6 +61,34 @@ Mengelola master data guru pengajar dan pembimbing (Nama Lengkap beserta gelar, 
 - **Import (`guru.import`):**
   - `file`: `required|mimes:xlsx,xls,csv`
 
+---
+
+# Middleware & Request Pipeline
+
+Modul Data Guru mengelola entitas guru pembimbing/penanggung jawab kegiatan laboratorium. Seluruh rute berada di bawah proteksi autentikasi staf.
+
+### 1. Daftar Middleware Terkait
+
+| Nama Middleware | Alias / Komponen | Peran dalam Manajemen Guru |
+|---|---|---|
+| **Authenticate** | `auth` | Memastikan hanya staf login yang dapat mengakses `/guru`, melakukan penambahan guru, update nomor kontak, atau import spreadsheet. |
+| **ValidateCsrfToken** | Web Group | Memvalidasi integritas request pada form modal tambah/edit dan upload import Excel guru (`@csrf`). |
+
+---
+
+### 2. Implementasi Kodingan Middleware
+
+Penerapan middleware pada rute Guru (`routes/web.php`):
+```php
+Route::middleware('auth')->group(function () {
+    Route::post('/guru/import', [TeacherController::class, 'import'])->name('guru.import');
+    Route::get('/guru/template', [TeacherController::class, 'downloadTemplate'])->name('guru.template.download');
+    Route::resource('guru', TeacherController::class);
+});
+```
+
+---
+
 # View & Modal Architecture (Blade)
 
 - **File Utama:** `resources/views/guru/index.blade.php` (mewarisi `resources/views/layout/app.blade.php`)

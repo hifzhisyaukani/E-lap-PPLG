@@ -62,6 +62,74 @@ Memproses pengembalian unit laptop yang sedang dipinjam siswa melalui pencarian 
 - `returned_by_teacher_id`: `required|integer|exists:teachers,id_teacher`
 - `condition`: `required|in:baik,kurang_baik,rusak`
 
+---
+
+# Middleware & Request Pipeline
+
+Loket Pengembalian Laptop mengatur pemulihan status ketersediaan inventaris dan mutasi catatan transaksi. Jalur eksekusi dilindungi oleh beberapa lapisan middleware.
+
+### 1. Daftar Middleware Terkait
+
+| Nama Middleware | Alias / Komponen | Peran dalam Sirkulasi Pengembalian |
+|---|---|---|
+| **Authenticate** | `auth` | Menjaga agar rute inspeksi pengembalian (`/pengembalian`), API lookup (`/pengembalian/cari/{id}`), dan eksekusi (`POST /pengembalian`) hanya dapat diproses oleh staf berwenang. |
+| **ValidateCsrfToken** | Web Group | Menolak request pengembalian tanpa token CSRF valid untuk mencegah submit berbahaya secara otomatis. |
+| **EnsureLoanIsActive (Business Rule)** | Controller & Pipeline Validation | Memeriksa bahwa ID peminjaman yang diajukan benar-benar berstatus `'dipinjam'`. Mencegah pengembalian berulang (*double-return*) pada transaksi yang sudah selesai. |
+
+---
+
+### 2. Implementasi Kodingan Middleware
+
+Penerapan middleware pada rute pengembalian (`routes/web.php`):
+```php
+Route::middleware('auth')->group(function () {
+    Route::get('/pengembalian', [LoanController::class, 'returnIndex'])->name('pengembalian');
+    Route::get('/pengembalian/cari/{id}', [LoanController::class, 'findActiveLoan'])->name('pengembalian.lookup');
+    Route::post('/pengembalian', [LoanController::class, 'processReturn'])->name('pengembalian.store');
+});
+```
+
+Contoh kodingan verifikasi status transaksi aktif (`EnsureLoanIsActive`):
+```php
+namespace App\Http\Middleware;
+
+use Closure;
+use App\Models\Loan;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+class EnsureLoanIsActive
+{
+    /**
+     * Handle an incoming request.
+     * Memastikan ID transaksi peminjaman ada dan sedang dalam status 'dipinjam'.
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        $loanId = $request->input('id_loan') ?? $request->route('id');
+
+        if ($loanId) {
+            $loan = Loan::find($loanId);
+
+            if (!$loan || $loan->status !== 'dipinjam') {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Transaksi peminjaman tidak ditemukan atau sudah selesai dikembalikan.',
+                    ], 404);
+                }
+
+                return redirect()->route('pengembalian')->with('error', 'Transaksi tidak valid atau sudah selesai.');
+            }
+        }
+
+        return $next($request);
+    }
+}
+```
+
+---
+
 # View & Frontend Scanner (Blade)
 
 **File:** `resources/views/pengembalian.blade.php` (mewarisi `resources/views/layout/app.blade.php`)

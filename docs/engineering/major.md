@@ -33,12 +33,22 @@ Belum ada `MajorController`.
 
 Route yang diperlukan:
 
-| Method | URL | Route name |
-|---|---|---|
-| GET | `/jurusan` | major.index |
-| POST | `/jurusan` | major.store |
-| PUT/PATCH | `/jurusan/{major}` | major.update |
-| DELETE | `/jurusan/{major}` | major.destroy |
+| Method | URL | Route name | Middleware | Keterangan |
+|---|---|---|---|---|
+| GET | `/jurusan` | `major.index` | `web`, `auth` | Menampilkan master data jurusan |
+| POST | `/jurusan` | `major.store` | `web`, `auth` | Menyimpan jurusan baru |
+| PUT/PATCH | `/jurusan/{major}` | `major.update` | `web`, `auth` | Mengubah nama jurusan |
+| DELETE | `/jurusan/{major}` | `major.destroy` | `web`, `auth` | Menghapus jurusan jika tidak digunakan |
+
+# Middleware & Request Pipeline
+
+Rute master jurusan harus diletakkan dalam grup proteksi `auth` untuk membatasi pengelolaan kurikulum kejuruan hanya bagi staf/guru:
+
+```php
+Route::middleware('auth')->group(function () {
+    Route::resource('jurusan', MajorController::class);
+});
+```
 
 # View (Blade)
 

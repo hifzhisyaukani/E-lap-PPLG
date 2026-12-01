@@ -88,6 +88,49 @@ Fitur Riwayat merupakan modul agregator laporan (*read-only aggregation*), sehin
 | **GET** | `/riwayat` | `riwayat` | `web`, `auth` | Menampilkan halaman antarmuka riwayat |
 | **GET** | `/riwayat/data` | `riwayat.data` | `web`, `auth` | Endpoint AJAX Yajra DataTables dengan filter kategori |
 
+---
+
+# Middleware & Request Pipeline
+
+Modul Riwayat Sirkulasi menyajikan seluruh rekaman mutasi aset laboratorium. Akses terhadap halaman dan endpoint data JSON dilindungi oleh middleware autentikasi.
+
+### 1. Daftar Middleware Terkait
+
+| Nama Middleware | Alias / Komponen | Peran dalam Modul Riwayat |
+|---|---|---|
+| **Authenticate** | `auth` | Menjaga agar halaman `/riwayat` dan data feed AJAX `/riwayat/data` hanya dapat dibaca oleh staf resmi yang telah login. |
+| **Web Middleware Group** | Session & Cookie Encrypt | Menjaga state sesi pengguna saat melakukan filter tab dan pencarian riwayat data. |
+
+---
+
+### 2. Implementasi Kodingan Middleware
+
+Penerapan middleware pada rute Riwayat (`routes/web.php`):
+```php
+Route::middleware('auth')->group(function () {
+    Route::get('/riwayat', [HistoryController::class, 'index'])->name('riwayat');
+    Route::get('/riwayat/data', [HistoryController::class, 'data'])->name('riwayat.data');
+});
+```
+
+Penanganan otorisasi pada Controller:
+```php
+namespace App\Http\Controllers;
+
+use Illuminate\Support\Facades\Auth;
+
+class HistoryController extends Controller
+{
+    public function __construct()
+    {
+        // Alternatif proteksi langsung di konstruktor controller jika diperlukan
+        // $this->middleware('auth');
+    }
+}
+```
+
+---
+
 # View (Blade)
 
 **File:** `resources/views/riwayat.blade.php` (mewarisi `resources/views/layout/app.blade.php`)

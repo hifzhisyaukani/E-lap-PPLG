@@ -75,6 +75,56 @@ Mengelola master data inventaris unit laptop laboratorium kejuruan PPLG (Nama Un
 - **Import (`laptop.import`):**
   - `file`: `required|mimes:xlsx,xls,csv`
 
+---
+
+# Middleware & Request Pipeline
+
+Modul Manajemen Laptop menangani data inventaris aset berharga sekolah. Akses CRUD, unduhan template, dan import massal Excel diproteksi secara menyeluruh.
+
+### 1. Daftar Middleware Terkait
+
+| Nama Middleware | Alias / Komponen | Peran dalam Manajemen Laptop |
+|---|---|---|
+| **Authenticate** | `auth` | Memastikan hanya user staf login yang dapat mengakses `/laptop`, menambah data, mengedit, menghapus, atau mengunggah Excel. |
+| **ValidateCsrfToken** | Web Group | Memvalidasi integritas request pada form modal tambah/edit dan upload import file Excel (`@csrf`). |
+| **Role Guard (Opsional)** | `role:laboran,guru` | Membatasi penghapusan aset laptop hanya untuk staf teknisi laboratorium. |
+
+---
+
+### 2. Implementasi Kodingan Middleware
+
+Penerapan middleware pada rute Laptop (`routes/web.php`):
+```php
+Route::middleware('auth')->group(function () {
+    Route::post('/laptop/import', [LaptopController::class, 'import'])->name('laptop.import');
+    Route::get('/laptop/template', [LaptopController::class, 'downloadTemplate'])->name('laptop.template.download');
+    Route::resource('laptop', LaptopController::class);
+});
+```
+
+Contoh proteksi middleware otorisasi hapus aset:
+```php
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class EnsureCanManageInventory
+{
+    public function handle(Request $request, Closure $next)
+    {
+        if (!Auth::check() || !in_array(Auth::user()->role, ['laboran', 'guru'])) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengelola aset inventaris.');
+        }
+
+        return $next($request);
+    }
+}
+```
+
+---
+
 # View & Modal Architecture (Blade)
 
 - **File Utama:** `resources/views/laptop/index.blade.php` (mewarisi `resources/views/layout/app.blade.php`)

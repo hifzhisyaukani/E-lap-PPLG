@@ -65,6 +65,34 @@ Mengelola master data siswa (Nomor Induk Siswa/NIS, nama lengkap, jurusan, dan r
 - **Import (`siswa.import`):**
   - `file`: `required|mimes:xlsx,xls,csv`
 
+---
+
+# Middleware & Request Pipeline
+
+Modul Data Siswa menyimpan data pribadi peserta didik (NIS, nama, rombel, kejuruan). Seluruh operasi dikawal oleh middleware autentikasi dan validasi CSRF.
+
+### 1. Daftar Middleware Terkait
+
+| Nama Middleware | Alias / Komponen | Peran dalam Manajemen Siswa |
+|---|---|---|
+| **Authenticate** | `auth` | Menjaga akses terhadap daftar siswa (`/siswa`), form CRUD, serta endpoint import massal spreadsheet dari akses tidak berizin. |
+| **ValidateCsrfToken** | Web Group | Memvalidasi integritas request pada form modal tambah/edit dan upload import Excel siswa (`@csrf`). |
+
+---
+
+### 2. Implementasi Kodingan Middleware
+
+Penerapan middleware pada rute Siswa (`routes/web.php`):
+```php
+Route::middleware('auth')->group(function () {
+    Route::post('/siswa/import', [StudentController::class, 'import'])->name('siswa.import');
+    Route::get('/siswa/template', [StudentController::class, 'downloadTemplate'])->name('template.download');
+    Route::resource('siswa', StudentController::class);
+});
+```
+
+---
+
 # View & Modal Architecture (Blade)
 
 - **File Utama:** `resources/views/siswa/index.blade.php` (mewarisi `resources/views/layout/app.blade.php`)

@@ -6,6 +6,7 @@ use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\LaptopController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\StudentController;
@@ -65,6 +66,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/laptop/template', [LaptopController::class, 'downloadTemplate'])->name('laptop.template.download');
 
     Route::resource('laptop', LaptopController::class);
+
+    Route::resource('maintenance', MaintenanceController::class)->except(['create', 'edit', 'show']);
 
     Route::resource('guru', TeacherController::class);
 

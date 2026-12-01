@@ -31,17 +31,18 @@ Interface Aplikasi .............................................................
    3. User Laboran (Admin Lab) ..................................................... 8
       a. Dashboard Admin ........................................................... 8
       b. Data Laptop ............................................................... 9
-      c. Data Siswa ................................................................ 10
-      d. Data Guru ................................................................. 11
-      e. ACC Booking ............................................................... 12
-      f. Peminjaman Laptop ......................................................... 13
-      g. Pengembalian Laptop ....................................................... 14
-      h. Mode Ujian (Peminjaman & Pengembalian) .................................... 15
-      i. Riwayat Sirkulasi ......................................................... 16
-      j. Laporan Rekap ............................................................. 17
-   4. User Siswa & Guru ............................................................ 18
-      a. Halaman Booking Mandiri ................................................... 18
-      b. Halaman Cek Status Booking ................................................ 19
+      c. Data Maintenance .......................................................... 10
+      d. Data Siswa ................................................................ 11
+      e. Data Guru ................................................................. 12
+      f. ACC Booking ............................................................... 13
+      g. Peminjaman Laptop ......................................................... 14
+      h. Pengembalian Laptop ....................................................... 15
+      i. Mode Ujian (Peminjaman & Pengembalian) .................................... 16
+      j. Riwayat Sirkulasi ......................................................... 17
+      k. Laporan Rekap ............................................................. 18
+   4. User Siswa & Guru ............................................................ 19
+      a. Halaman Booking Mandiri ................................................... 19
+      b. Halaman Cek Status Booking ................................................ 20
 ```
 
 ---
@@ -94,6 +95,11 @@ Siswa/Guru Buka /booking ➔ Isi NIS & Pilih Jadwal ➔ Pilih Unit Laptop ➔ Ki
 Aktifkan Mode Ujian ➔ Pilih Guru PJ & Ruang Ujian ➔ Centang Laptop yang Dipakai (Bisa Pilih Semua) ➔ Mulai Ujian ➔ Pengembalian Bertahap / Massal ➔ Sesi Selesai Otomatis
 ```
 
+### 5. Alur Maintenance & Perbaikan Laptop
+```text
+Laptop Dilaporkan Rusak / Kendala Fisik ➔ Petugas Input ke Menu 'Maintenance' (Status: Dalam Perbaikan) ➔ Status Laptop Otomatis Berubah 'Maintenance' & 'Rusak' ➔ Teknisi Selesai Memperbaiki ➔ Petugas Ubah Status ke 'Selesai' ➔ Laptop Otomatis Kembali 'Tersedia' & 'Baik'
+```
+
 ---
 
 ## INTERFACE APLIKASI
@@ -128,24 +134,32 @@ Halaman untuk mengelola seluruh aset unit laptop di lab:
 - **Edit & Hapus:** Gunakan ikon pensil untuk mengubah data atau ikon tempat sampah untuk menghapus.
 - **Import Excel:** Klik **Import Excel**, unduh template resmi, isi data puluhan laptop sekaligus, lalu unggah kembali.
 
-#### c. Data Siswa
+#### c. Data Maintenance
+Halaman untuk mencatat dan memantau riwayat perbaikan laptop yang mengalami kendala teknis/fisik:
+- **Filter Cepat:** Menyaring data berdasarkan status (*Semua, Dalam Perbaikan, Selesai*) atau unit laptop tertentu.
+- **Tambah Maintenance:** Klik **Tambah Maintenance**, pilih laptop yang bermasalah, masukkan tanggal, deskripsi kerusakan, catatan/komentar tindakan teknisi, dan pilih status (*Dalam Perbaikan*).
+- **Otomatisasi Status Unit:** Saat dicatat *Dalam Perbaikan*, status laptop di inventaris otomatis berubah menjadi **Maintenance** dan kondisinya menjadi **Rusak** (tidak dapat dipinjam siswa).
+- **Selesai Perbaikan:** Saat unit selesai diperbaiki, klik tombol **Edit**, ubah status menjadi **Selesai**, dan isi komentar perbaikan. Sistem otomatis memulihkan status laptop kembali menjadi **Tersedia** dan kondisinya menjadi **Baik**.
+- **Hapus Data:** Menghapus catatan perbaikan jika terjadi kesalahan input.
+
+#### d. Data Siswa
 Halaman untuk mengelola data siswa peminjam:
 - **Tambah Siswa:** Masukkan NIS, Nama Lengkap, Jurusan (PPLG), dan Rombel (misal: *XI PPLG 2*).
 - **Import Siswa:** Mendukung import massal file Excel untuk memasukkan data siswa satu angkatan baru sekaligus.
 
-#### d. Data Guru
+#### e. Data Guru
 Halaman untuk mencatat guru pembimbing/pengajar:
 - **Tambah Guru:** Masukkan nama guru, mata pelajaran yang diampu, dan nomor kontak aktif.
 - Data guru akan muncul pada pilihan "Guru Penanggung Jawab" saat peminjaman.
 
-#### e. ACC Booking
+#### f. ACC Booking
 Halaman untuk menyetujui pengajuan pemesanan laptop dari siswa atau guru:
 - **Indikator Badge:** Menampilkan angka jumlah pengajuan yang menunggu persetujuan.
 - **Tab Status:** Menyaring daftar pengajuan (*Semua, Menunggu, Disetujui, Sedang Dipinjam, Selesai, Ditolak*).
 - **Tombol Setujui (ACC):** Klik ACC dan masukkan catatan pengambilan (*pickup note*), misal: *"Ambil di Lab PPLG 1 jam ke-2"*.
 - **Tombol Tolak:** Klik Tolak dan sertakan alasan penolakan jika unit sedang penuh.
 
-#### f. Peminjaman Laptop
+#### g. Peminjaman Laptop
 Halaman pelayanan sirkulasi peminjaman harian:
 - **Scan Kartu Siswa:** Arahkan QR kartu pelajar ke kamera pemindai (atau ketik NIS manual). Data siswa otomatis terisi.
 - **Deteksi Booking Otomatis:** Jika siswa sudah di-ACC booking-nya, unit laptop pesanannya langsung terkunci otomatis.
@@ -153,7 +167,7 @@ Halaman pelayanan sirkulasi peminjaman harian:
 - **Pilih Guru PJ & Ruang:** Tentukan guru pengajar dan kelas tempat laptop digunakan.
 - **Simpan:** Klik **Simpan Peminjaman**. Status laptop berubah menjadi *Dipinjam*.
 
-#### g. Pengembalian Laptop
+#### h. Pengembalian Laptop
 Halaman penerimaan laptop setelah selesai dipakai:
 - **Cari Pinjaman:** Pindai barcode laptop atau kartu siswa peminjam.
 - **Pilih Guru Penerima:** Tentukan nama petugas yang menerima barang di lab.
@@ -162,7 +176,7 @@ Halaman penerimaan laptop setelah selesai dipakai:
   - **Rusak:** Status laptop otomatis dialihkan ke **Perbaikan (Maintenance)**.
 - **Simpan:** Klik **Proses Pengembalian**. Transaksi selesai dicatat.
 
-#### h. Mode Ujian (Peminjaman & Pengembalian)
+#### i. Mode Ujian (Peminjaman & Pengembalian)
 Digunakan khusus saat asesmen massal sekolah (CBT / UKK):
 - **Peminjaman Ujian:** Pilih guru pengawas, ruang lab, lalu centang unit laptop yang dipakai (tersedia tombol *Pilih Semua*).
 - **Pengembalian Bertahap:** Siswa yang selesai ujian duluan dapat langsung mengembalikan laptop satu per satu.
@@ -170,13 +184,13 @@ Digunakan khusus saat asesmen massal sekolah (CBT / UKK):
 - **Pengembalian Massal (Bulk):** Mengembalikan seluruh sisa laptop di ruangan sekaligus dengan satu klik.
 - **Auto-Close:** Jika seluruh unit laptop sudah lengkap kembali, sesi ujian otomatis ditutup (*Selesai*).
 
-#### i. Riwayat Sirkulasi
+#### j. Riwayat Sirkulasi
 Halaman rekaman jejak audit sirkulasi laboratorium:
 - **Tab Reguler:** Seluruh riwayat pinjam-kembali harian siswa.
 - **Tab Ujian:** Seluruh arsip sesi peminjaman ujian massal.
 - **Tab Perbaikan:** Catatan laptop yang pernah/sedang diperbaiki di lab.
 
-#### j. Laporan Rekap
+#### k. Laporan Rekap
 Halaman rekapitulasi data untuk pihak sekolah:
 - **Filter Periode:** Pilih bulan dan tahun laporan.
 - **Ringkasan KPI:** Menampilkan total transaksi, durasi pakai rata-rata, dan insiden kerusakan unit.

@@ -152,6 +152,77 @@ Mengelola siklus lengkap operasional laptop pada Mode Ujian (*Exam Mode*) yang m
 
 ---
 
+---
+
+# Middleware & Request Pipeline
+
+Modul Peminjaman & Pengembalian Mode Ujian memiliki mekanisme perlindungan ganda: otentikasi staf, proteksi CSRF, serta guard sesi global (`EnsureExamModeActive`) yang memastikan fitur ujian tidak dapat dibuka sembarangan saat sesi ujian sedang dinonaktifkan.
+
+### 1. Daftar Middleware Terkait
+
+| Nama Middleware | Alias / Komponen | Peran dalam Mode Ujian |
+|---|---|---|
+| **Authenticate** | `auth` | Memastikan hanya user staf (guru/laboran) yang dapat mengaktifkan mode ujian, meminjam paket unit, dan memproses pengembalian. |
+| **ValidateCsrfToken** | Web Group | Memvalidasi integritas request pada aktivasi/deaktivasi mode ujian serta proses checkout multi-laptop. |
+| **EnsureExamModeActive (Feature Guard)** | Session Check / Dedicated Middleware | Memeriksa apakah flag `session('exam_mode') == true`. Jika mode ujian nonaktif, upaya membuka `/ujian/peminjaman` atau `/ujian/pengembalian` otomatis dialihkan kembali ke Dashboard dengan pesan peringatan. |
+| **ValidateExamLoanConcurrency (Business Rule)** | Concurrency Lock | Memasang `lockForUpdate()` pada record `exam_laptops` dan master `laptops` saat pengembalian satuan atau massal untuk mencegah race condition. |
+
+---
+
+### 2. Implementasi Kodingan Middleware
+
+Penerapan middleware pada rute Mode Ujian (`routes/web.php`):
+```php
+Route::middleware('auth')->group(function () {
+    Route::post('/mode-ujian/aktifkan', [ExamLoanController::class, 'activateMode'])->name('ujian.mode.activate');
+    Route::post('/mode-ujian/nonaktifkan', [ExamLoanController::class, 'deactivateMode'])->name('ujian.mode.deactivate');
+
+    Route::middleware('exam.active')->group(function () {
+        Route::get('/ujian/peminjaman', [ExamLoanController::class, 'index'])->name('ujian.peminjaman');
+        Route::post('/ujian/peminjaman', [ExamLoanController::class, 'store'])->name('ujian.peminjaman.store');
+        Route::get('/ujian/pengembalian', [ExamLoanController::class, 'returnIndex'])->name('ujian.pengembalian');
+        Route::post('/ujian/pengembalian', [ExamLoanController::class, 'processReturn'])->name('ujian.pengembalian.store');
+        Route::get('/ujian/pengembalian/cari/{identifier}', [ExamLoanController::class, 'findActiveLaptop'])->name('ujian.pengembalian.lookup');
+        Route::post('/ujian/pengembalian-massal', [ExamLoanController::class, 'processBulkReturn'])->name('ujian.pengembalian.bulk');
+    });
+});
+```
+
+Kodingan Middleware Guard Sesi Mode Ujian (`EnsureExamModeActive`):
+```php
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+
+class EnsureExamModeActive
+{
+    /**
+     * Handle an incoming request.
+     * Mengunci akses ke fitur sirkulasi ujian jika mode ujian belum diaktifkan di dashboard.
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        if (!session('exam_mode', false)) {
+            return redirect()->route('dashboard')->with('error', 'Mode Ujian sedang nonaktif. Aktifkan Mode Ujian terlebih dahulu melalui tombol di Dashboard.');
+        }
+
+        return $next($request);
+    }
+}
+```
+
+Pendaftaran alias middleware di `bootstrap/app.php`:
+```php
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'exam.active' => \App\Http\Middleware\EnsureExamModeActive::class,
+        ]);
+    })
+```
+
+---
+
 # View (Blade)
 
 ### 1. `resources/views/ujian/peminjaman.blade.php`

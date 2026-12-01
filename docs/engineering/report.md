@@ -189,11 +189,18 @@ class MonthlyLoanExport implements FromView, ShouldAutoSize, WithStyles, WithTit
 
 ---
 
-### 3. Pendaftaran Route (`routes/web.php`)
+### 3. Pendaftaran Route & Middleware Pipeline (`routes/web.php`)
 
+Modul Laporan Bulanan dan Ekspor Dokumen Resmi dilindungi oleh middleware autentikasi guna mencegah kebocoran data sirkulasi internal ke publik:
+
+| Nama Middleware | Alias / Komponen | Peran dalam Modul Rekapitulasi |
+|---|---|---|
+| **Authenticate** | `auth` | Menjaga agar tampilan preview rekapitulasi (`/laporan`), unduhan Excel (`/laporan/export-excel`), dan cetak PDF (`/laporan/export-pdf`) hanya bisa diakses oleh staf berwenang. |
+| **ValidateCsrfToken** | Web Group | Memvalidasi integritas request web. |
+
+Kodingan pendaftaran rute terproteksi:
 ```php
 Route::middleware('auth')->group(function () {
-    // ...
     Route::get('/laporan', [ReportController::class, 'index'])->name('laporan.index');
     Route::get('/laporan/export-excel', [ReportController::class, 'exportExcel'])->name('laporan.export.excel');
     Route::get('/laporan/export-pdf', [ReportController::class, 'exportPdf'])->name('laporan.export.pdf');

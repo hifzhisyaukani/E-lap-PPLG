@@ -16,6 +16,7 @@ Dokumentasi teknis arsitektur dan spesifikasi fitur aplikasi E-lap PPLG mengguna
 10. [Rekapitulasi & Laporan Bulanan](/docs/engineering/report.md) — Pelaporan sirkulasi berkala dengan filter bulan/tahun/kategori, KPI sirkulasi, pratinjau tabel, ekspor spreadsheet Excel, dan cetak dokumen resmi berstandar Kop Surat SMK Wikrama Bogor.
 11. [Master Jurusan](/docs/engineering/major.md) — Pengelolaan master data kompetensi keahlian/jurusan untuk relasi siswa.
 12. [Booking & Reservasi Laptop](/docs/engineering/booking.md) — Pengajuan booking mandiri publik (murid & guru), validasi aturan H-1 (> 1 unit), persetujuan (ACC) laboran/guru, pencegahan bentrok tanggal, integrasi loket pengambilan sirkulasi, dan sinkronisasi status pengembalian.
+13. [Manajemen Maintenance Laptop](/docs/engineering/maintenance.md) — Pencatatan kerusakan fisik, pelacakan perbaikan, DataTables server-side, otomatisasi status unit (`maintenance` / `rusak` ➔ `tersedia` / `baik`), dan log audit teknisi lab.
 
 ## Status Implementasi Fitur
 
@@ -29,6 +30,7 @@ Dokumentasi teknis arsitektur dan spesifikasi fitur aplikasi E-lap PPLG mengguna
   - Riwayat Sirkulasi komprehensif (Reguler, Ujian, Perbaikan).
   - Modul Rekapitulasi & Pelaporan Bulanan (Filter periode, Ekspor Excel via Maatwebsite, Dokumen Cetak/PDF Kop Surat resmi).
   - Booking & Reservasi Laptop Terencana (Pengajuan publik, verifikasi ACC guru/lab, proteksi bentrok jadwal, aturan H-1, integrasi loket sirkulasi).
+  - Manajemen Maintenance & Perbaikan Laptop (Form perbaikan, filter status, pelaporan teknisi, auto-restore ketersediaan unit).
 - **Pengembangan Lanjutan (Optional/Planned):**
   - UI Manajemen Jurusan mandiri (`MajorController` & route dedicated).
   - Desktop Client Agent (Notifikasi pop-up pengingat pengembalian laptop 10 menit sebelum pukul 15:00 WIB).

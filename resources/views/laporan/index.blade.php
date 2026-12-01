@@ -162,12 +162,12 @@
     <div class="row g-3 mb-4">
         <!-- Total Transaksi -->
         <div class="col-md-2 col-sm-4">
-            <div class="card border-0 shadow-sm p-3 report-card-stat bg-white border-start border-4 border-primary">
+            <div class="card border-0 shadow-sm p-3 report-card-stat bg-white h-100 border-start border-4 border-primary">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <small class="text-muted fw-semibold">Total Peminjaman</small>
                         <h3 class="fw-bold text-dark mt-1 mb-0">{{ number_format($stats['total']) }}</h3>
-                        <small class="text-muted" style="font-size: 11px;">Bulan {{ $monthNames[$month] ?? '' }} {{ $year }}</small>
+                        <small class="text-muted" style="font-size: 11px; display: block; min-height: 26px;">Bulan {{ $monthNames[$month] ?? '' }} {{ $year }}</small>
                     </div>
                     <div class="p-3 rounded-circle bg-primary-subtle text-primary">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -181,12 +181,12 @@
 
         <!-- Sudah Dikembalikan -->
         <div class="col-md-2 col-sm-4">
-            <div class="card border-0 shadow-sm p-3 report-card-stat bg-white border-start border-4 border-success">
+            <div class="card border-0 shadow-sm p-3 report-card-stat bg-white h-100 border-start border-4 border-success">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <small class="text-muted fw-semibold">Sudah Dikembalikan</small>
                         <h3 class="fw-bold text-success mt-1 mb-0">{{ number_format($stats['returned']) }}</h3>
-                        <small class="text-muted" style="font-size: 11px;">Transaksi selesai</small>
+                        <small class="text-muted" style="font-size: 11px; display: block; min-height: 26px;">Transaksi selesai</small>
                     </div>
                     <div class="p-3 rounded-circle bg-success-subtle text-success">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -200,12 +200,12 @@
 
         <!-- Sedang Dipinjam -->
         <div class="col-md-2 col-sm-4">
-            <div class="card border-0 shadow-sm p-3 report-card-stat bg-white border-start border-4 border-warning">
+            <div class="card border-0 shadow-sm p-3 report-card-stat bg-white h-100 border-start border-4 border-warning">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <small class="text-muted fw-semibold">Sedang Dipinjam</small>
                         <h3 class="fw-bold text-warning mt-1 mb-0">{{ number_format($stats['borrowed']) }}</h3>
-                        <small class="text-muted" style="font-size: 11px;">Belum dikembalikan</small>
+                        <small class="text-muted" style="font-size: 11px; display: block; min-height: 26px;">Belum dikembalikan</small>
                     </div>
                     <div class="p-3 rounded-circle bg-warning-subtle text-warning">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -219,12 +219,12 @@
 
         <!-- Terlambat / Overdue -->
         <div class="col-md-2 col-sm-4">
-            <div class="card border-0 shadow-sm p-3 report-card-stat bg-white border-start border-4 border-danger">
+            <div class="card border-0 shadow-sm p-3 report-card-stat bg-white h-100 border-start border-4 border-danger">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
                         <small class="text-muted fw-semibold">Terlambat (Overdue)</small>
                         <h3 class="fw-bold text-danger mt-1 mb-0">{{ number_format($stats['overdue']) }}</h3>
-                        <small class="text-muted" style="font-size: 11px;">Melebihi batas waktu</small>
+                        <small class="text-muted" style="font-size: 11px; display: block; min-height: 26px;">Melebihi batas waktu</small>
                     </div>
                     <div class="p-3 rounded-circle bg-danger-subtle text-danger">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -237,17 +237,36 @@
             </div>
         </div>
         <div class="col-md-2 col-sm-4">
-            <div class="card border-0 shadow-sm p-3 report-card-stat bg-white border-start border-4 border-danger">
-                <small class="text-muted fw-semibold">Kerusakan</small>
-                <h3 class="fw-bold text-danger mt-1 mb-0">{{ number_format($stats['damaged']) }}</h3>
-                <small class="text-muted" style="font-size: 11px;">Transaksi rusak / kurang baik</small>
+            <div class="card border-0 shadow-sm p-3 report-card-stat bg-white h-100 border-start border-4 border-danger">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted fw-semibold">Kerusakan</small>
+                        <h3 class="fw-bold text-danger mt-1 mb-0">{{ number_format($stats['damaged']) }}</h3>
+                        <small class="text-muted" style="font-size: 11px; display: block; min-height: 26px;">Transaksi rusak / kurang baik</small>
+                    </div>
+                    <div class="p-3 rounded-circle bg-danger-subtle text-danger">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                        </svg>
+                    </div>
+                </div>
             </div>
         </div>
         <div class="col-md-2 col-sm-4">
-            <div class="card border-0 shadow-sm p-3 report-card-stat bg-white border-start border-4 border-dark">
-                <small class="text-muted fw-semibold">Kehilangan</small>
-                <h3 class="fw-bold text-dark mt-1 mb-0">{{ number_format($stats['lost']) }}</h3>
-                <small class="text-muted" style="font-size: 11px;">Transaksi dengan kehilangan</small>
+            <div class="card border-0 shadow-sm p-3 report-card-stat bg-white h-100 border-start border-4 border-dark">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted fw-semibold">Kehilangan</small>
+                        <h3 class="fw-bold text-dark mt-1 mb-0">{{ number_format($stats['lost']) }}</h3>
+                        <small class="text-muted" style="font-size: 11px; display: block; min-height: 26px;">Transaksi dengan kehilangan</small>
+                    </div>
+                    <div class="p-3 rounded-circle bg-secondary-subtle text-secondary">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

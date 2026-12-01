@@ -185,6 +185,145 @@ Memfasilitasi layanan pemesanan / reservasi terencana (*booking*) unit laptop la
 
 ---
 
+# Middleware & Request Pipeline
+
+Modul Booking mengimplementasikan pemisahan hak akses antara area publik (peminjam siswa/guru) dan area operasional terproteksi (persetujuan oleh laboran/guru), serta rangkaian inspeksi aturan bisnis pada siklus reservasi.
+
+### 1. Daftar Middleware Terkait
+
+| Nama Middleware | Alias / Handler | Lokasi Berkas | Tujuan & Cakupan |
+|---|---|---|---|
+| **Web Group** | `\Illuminate\Cookie\Middleware\EncryptCookies`, `\Illuminate\Session\Middleware\StartSession`, `\Illuminate\View\Middleware\ShareErrorsFromSession`, `\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken` | Kernel / `bootstrap/app.php` | Mengelola enkripsi cookie, session state untuk flash messages notifikasi, error bag formulir, serta perlindungan token CSRF pada form booking publik (`@csrf`). |
+| **Authenticate** | `auth` (`Illuminate\Auth\Middleware\Authenticate`) | Vendor Laravel / Kernel | Membatasi rute `/persetujuan-booking` dan endpoint eksekusi approval/rejection agar hanya dapat diakses staf yang telah login. Tamu yang belum login otomatis dialihkan (*redirect*) ke rute `/` (login). |
+| **EnsureBookingH1 (Business Rule)** | Inline Controller & Form Request / Dedicated Middleware | `app/Http/Controllers/ReservationController.php` (dapat diekstrak ke `app/Http/Middleware/EnsureBookingH1.php`) | Memeriksa kuota dan tenggat waktu peminjaman massal: jika jumlah unit laptop yang diajukan lebih dari 1 unit (`count > 1`), pengajuan wajib dilakukan minimal H-1 sebelum tanggal pemakaian. Pengajuan pada hari H dibatasi maksimal 1 unit. |
+| **CheckBookingConflict (Business Rule)** | Atomic Pre-check | `app/Http/Controllers/ReservationController.php` | Memverifikasi ketersediaan jadwal laptop pada tanggal yang dipilih (`booking_date`). Mencegah double-booking terhadap unit laptop yang status reservasinya sudah `'disetujui'` atau sedang `'dipinjam'`. |
+| **ValidateSOPAgreement (Business Rule)** | Form Request / Rule Check | `app/Http/Controllers/ReservationController.php` | Memastikan peminjam mencentang persetujuan Standard Operating Procedure (`sop_agreed = accepted`). |
+
+---
+
+### 2. Implementasi Kodingan Middleware
+
+#### A. Kodingan Proteksi Autentikasi Staf (`Authenticate`)
+Rute pengelolaan persetujuan booking dibungkus dalam middleware `auth`:
+```php
+// routes/web.php
+Route::middleware('auth')->group(function () {
+    Route::get('/persetujuan-booking', [ReservationController::class, 'index'])->name('booking.admin.index');
+    Route::post('/persetujuan-booking/{id}/approve', [ReservationController::class, 'approve'])->name('booking.admin.approve');
+    Route::post('/persetujuan-booking/{id}/reject', [ReservationController::class, 'reject'])->name('booking.admin.reject');
+});
+```
+
+Penanganan internal redirect saat unauthenticated (Laravel Framework / Bootstrap):
+```php
+namespace Illuminate\Auth\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class Authenticate
+{
+    public function handle(Request $request, Closure $next, ...$guards)
+    {
+        if (Auth::guard($guards)->guest()) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
+            return redirect()->guest(route('login'));
+        }
+
+        return $next($request);
+    }
+}
+```
+
+#### B. Kodingan Middleware Aturan H-1 (`EnsureBookingH1`)
+Berikut implementasi kodingan middleware untuk menyaring reservasi massal sebelum masuk ke controller:
+```php
+namespace App\Http\Middleware;
+
+use Closure;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+class EnsureBookingH1
+{
+    /**
+     * Handle an incoming request.
+     * Aturan: Jika laptop > 1 unit, booking_date wajib minimal H-1 dari hari ini.
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        $laptopIds = $request->input('laptop_ids', []);
+        $bookingDateInput = $request->input('booking_date');
+
+        if (is_array($laptopIds) && count($laptopIds) > 1 && $bookingDateInput) {
+            $bookingDate = Carbon::parse($bookingDateInput)->startOfDay();
+            $today = Carbon::today();
+
+            if ($bookingDate->isSameDay($today)) {
+                throw ValidationException::withMessages([
+                    'booking_date' => 'Peminjaman banyak laptop (> 1 unit) wajib diajukan minimal H-1 sebelum hari pemakaian. Jika butuh hari ini, peminjaman hanya diperbolehkan maksimal 1 laptop atau koordinasikan langsung dengan laboran.',
+                ]);
+            }
+        }
+
+        return $next($request);
+    }
+}
+```
+
+#### C. Kodingan Middleware Pencegahan Bentrok Jadwal Unit (`CheckBookingConflict`)
+Berikut implementasi kodingan middleware untuk mengecek tabrakan tanggal terhadap unit yang sudah disetujui:
+```php
+namespace App\Http\Middleware;
+
+use Closure;
+use Carbon\Carbon;
+use App\Models\ReservationLaptop;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+class CheckBookingConflict
+{
+    /**
+     * Handle an incoming request.
+     * Mencegah pemesanan unit laptop yang sudah di-ACC/dipinjam pada tanggal yang sama.
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        $laptopIds = $request->input('laptop_ids', []);
+        $bookingDate = $request->input('booking_date');
+
+        if (!empty($laptopIds) && !empty($bookingDate)) {
+            $conflicting = ReservationLaptop::whereIn('id_laptop', (array) $laptopIds)
+                ->whereHas('reservation', function ($query) use ($bookingDate) {
+                    $query->where('booking_date', $bookingDate)
+                          ->whereIn('status', ['disetujui', 'dipinjam']);
+                })
+                ->with(['laptop', 'reservation'])
+                ->first();
+
+            if ($conflicting) {
+                $laptopName = $conflicting->laptop?->serial_number . ' (' . $conflicting->laptop?->name . ')';
+                $bookedBy = $conflicting->reservation?->name;
+                $dateFormatted = Carbon::parse($bookingDate)->translatedFormat('d F Y');
+
+                throw ValidationException::withMessages([
+                    'laptop_ids' => "Unit laptop {$laptopName} sudah disetujui atau sedang dipinjam oleh {$bookedBy} pada tanggal {$dateFormatted}. Silakan pilih unit laptop lain.",
+                ]);
+            }
+        }
+
+        return $next($request);
+    }
+}
+```
+
+---
+
 # View (Blade)
 
 1. **`resources/views/booking/create.blade.php` (Publik):**

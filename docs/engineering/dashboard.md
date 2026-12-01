@@ -51,6 +51,58 @@ Fitur dashboard mengagregasi data dari beberapa tabel utama:
 |---|---|---|---|---|
 | **GET** | `/dashboard` | `dashboard` | `web`, `auth` | Menampilkan dashboard utama dengan metrik riil |
 
+# Middleware & Request Pipeline
+
+Akses ke Dashboard dikontrol ketat oleh middleware grup autentikasi web untuk melindungi ringkasan data inventaris sekolah dari akses publik tanpa izin.
+
+### 1. Daftar Middleware Terkait
+
+| Nama Middleware | Alias / Komponen | Fungsi & Perilaku |
+|---|---|---|
+| **Web Middleware Group** | `\Illuminate\Session\Middleware\StartSession`, `\Illuminate\View\Middleware\ShareErrorsFromSession` | Memulai state sesi untuk membaca kredensial user yang sedang login, me-render nama staf pada navigasi, dan membaca status sesi `exam_mode`. |
+| **Authenticate** | `auth` (`Illuminate\Auth\Middleware\Authenticate`) | Memastikan hanya user dengan session login valid yang dapat melihat KPI inventaris. Tamu yang membuka `/dashboard` otomatis diarahkan ke halaman login (`/`). |
+| **Role Guard (Opsional)** | `role:guru,laboran` | Memastikan hak akses terbatas bagi civitas staf pengajar dan teknisi laboratorium. |
+
+---
+
+### 2. Implementasi Kodingan Middleware
+
+Penerapan middleware pada rute Dashboard (`routes/web.php`):
+```php
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+});
+```
+
+Penanganan pipeline otorisasi sesi staf:
+```php
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class EnsureStaffAuthenticated
+{
+    public function handle(Request $request, Closure $next)
+    {
+        if (!Auth::check()) {
+            return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu untuk mengakses Dashboard.');
+        }
+
+        // Memastikan akun yang login berstatus aktif dan memiliki peran staf
+        if (!in_array(Auth::user()->role, ['guru', 'laboran'])) {
+            Auth::logout();
+            return redirect()->route('login')->with('error', 'Akses dashboard ditolak.');
+        }
+
+        return $next($request);
+    }
+}
+```
+
+---
+
 # View (Blade)
 
 **File:** `resources/views/dashboard.blade.php` (mewarisi `resources/views/layout/app.blade.php`)

@@ -56,4 +56,13 @@ class Laptop extends Model
             'id_laptop'
         );
     }
+
+    public function maintenances(): HasMany
+    {
+        return $this->hasMany(
+            Maintenance::class,
+            'id_laptop',
+            'id_laptop'
+        );
+    }
 }

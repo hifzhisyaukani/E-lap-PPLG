@@ -177,15 +177,26 @@
         .table-data {
             width: 100%;
             border-collapse: collapse;
-            font-size: 8pt;
+            font-size: 7.5pt;
             margin-bottom: 30px;
+            table-layout: fixed;
         }
 
         .table-data th,
         .table-data td {
             border: 1px solid #CBD5E1;
-            padding: 7px 10px;
+            padding: 5px 6px;
             vertical-align: middle;
+            word-break: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .table-data thead {
+            display: table-header-group;
+        }
+
+        .table-data tr {
+            page-break-inside: avoid;
         }
 
         .table-data th {
@@ -341,21 +352,21 @@
         <table class="table-data">
             <thead>
                 <tr>
-                    <th style="width: 30px; text-align: center;">No</th>
-                    <th style="width: 80px; text-align: center;">Kode</th>
-                    <th style="width: 60px;">Jenis</th>
-                    <th>Nama Peminjam</th>
-                    <th>NIS / Rombel</th>
-                    <th>No. Seri Laptop</th>
-                    <th>Nama Laptop</th>
-                    <th style="text-align: center;">Tgl Pinjam</th>
-                    <th style="text-align: center;">Tgl Kembali</th>
-                    <th style="text-align: center;">Ruang</th>
-                    <th>PJ Peminjaman</th>
-                    <th>PJ Pengembalian</th>
-                    <th>Kondisi Kembali</th>
-                    <th>Catatan Kerusakan / Kehilangan</th>
-                    <th style="text-align: center; width: 90px;">Status</th>
+                    <th style="width: 3%; text-align: center;">No</th>
+                    <th style="width: 7%; text-align: center;">Kode</th>
+                    <th style="width: 5%;">Jenis</th>
+                    <th style="width: 10%;">Nama Peminjam</th>
+                    <th style="width: 8%;">NIS / Rombel</th>
+                    <th style="width: 8%;">No. Seri Laptop</th>
+                    <th style="width: 8%;">Nama Laptop</th>
+                    <th style="width: 7%; text-align: center;">Tgl Pinjam</th>
+                    <th style="width: 7%; text-align: center;">Tgl Kembali</th>
+                    <th style="width: 5%; text-align: center;">Ruang</th>
+                    <th style="width: 8%;">PJ Peminjaman</th>
+                    <th style="width: 8%;">PJ Pengembalian</th>
+                    <th style="width: 6%;">Kondisi Kembali</th>
+                    <th style="width: 9%;">Catatan Kerusakan / Kehilangan</th>
+                    <th style="width: 6%; text-align: center;">Status</th>
                 </tr>
             </thead>
             <tbody>
