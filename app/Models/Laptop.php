@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Laptop extends Model
 {
@@ -13,6 +14,7 @@ class Laptop extends Model
     protected $primaryKey = 'id_laptop';
 
     protected $fillable = [
+        'asset_code',
         'serial_number',
         'name',
         'condition',
@@ -20,6 +22,11 @@ class Laptop extends Model
         'room',
         'responsible_user_id',
     ];
+
+    public static function generateAssetCode(): string
+    {
+        return 'LPT-'.(string) Str::ulid();
+    }
 
     public function responsibleUser(): BelongsTo
     {

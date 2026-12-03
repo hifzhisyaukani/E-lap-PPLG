@@ -246,7 +246,10 @@ class ExamLoanController extends Controller
                 ->first();
         } else {
             $laptop = Laptop::query()
-                ->where('serial_number', $identifier)
+                ->where(function ($query) use ($identifier) {
+                    $query->where('asset_code', $identifier)
+                        ->orWhere('serial_number', $identifier);
+                })
                 ->first();
 
             if (! $laptop) {
@@ -275,7 +278,7 @@ class ExamLoanController extends Controller
                     'nis' => $examLaptop->reservation?->nis ?? '-',
                     'room' => $examLaptop->examLoan->room,
                     'laptop_name' => $examLaptop->laptop?->name ?? '-',
-                    'laptop_code' => $examLaptop->laptop?->serial_number ?? '-',
+                    'laptop_code' => $examLaptop->laptop?->asset_code ?? $examLaptop->laptop?->serial_number ?? '-',
                     'borrowed_at' => $examLaptop->examLoan->borrowed_at?->format('d-m-Y H:i'),
                     'due_at' => $examLaptop->examLoan->due_at?->format('d-m-Y H:i'),
                     'booking' => $examLaptop->reservation_id !== null,
@@ -315,7 +318,7 @@ class ExamLoanController extends Controller
                     'nis' => $legacyReservation->nis ?? '-',
                     'room' => $legacyReservation->room,
                     'laptop_name' => $reservedLaptop?->name ?? 'Unit booking',
-                    'laptop_code' => $reservedLaptop?->serial_number ?? '-',
+                    'laptop_code' => $reservedLaptop?->asset_code ?? $reservedLaptop?->serial_number ?? '-',
                     'borrowed_at' => $legacyReservation->handed_over_at?->format('d-m-Y H:i'),
                     'due_at' => Carbon::parse(
                         $legacyReservation->getRawOriginal('booking_date').' '.$legacyReservation->end_time
@@ -526,3 +529,4 @@ class ExamLoanController extends Controller
             ->with('success', 'Unit non-booking pada sesi ujian berhasil dikembalikan secara massal.');
     }
 }
+    

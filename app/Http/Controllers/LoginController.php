@@ -20,19 +20,15 @@ class LoginController extends Controller
         if (Auth::attempt($validateData)) {
             $request->session()->regenerate();
 
-            if (
-                Auth::user()->role == 'guru' ||
-                Auth::user()->role == 'laboran'
-            ) {
-                return redirect()->route('dashboard')
-                    ->with('success', 'Berhasil Login');
-            }
-
-            Auth::logout();
-
-            return redirect()->route('login')
-                ->with('error', 'Role akun tidak diizinkan.')
-                ->withInput();
+            return match (Auth::user()->role) {
+                'guru' => redirect()->route('dashboard')->with('success', 'Berhasil Login'),
+                'sapras' => redirect()->route('laptop.index')->with('success', 'Berhasil Login'),
+                default => tap(
+                    redirect()->route('login')->with('error', 'Role akun tidak diizinkan.')
+                        ->withInput(),
+                    fn () => Auth::logout(),
+                ),
+            };
         }
 
         return redirect()->route('login')
@@ -54,5 +50,4 @@ class LoginController extends Controller
             ->route('login')
             ->with('success', 'Berhasil Logout!');
     }
-
 }

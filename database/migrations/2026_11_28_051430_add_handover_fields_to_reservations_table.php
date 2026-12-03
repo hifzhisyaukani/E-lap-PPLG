@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::disableForeignKeyConstraints();
 
         Schema::table('reservations', function (Blueprint $table) {
-            $table->bigInteger('handover_by_teacher_id')->nullable()->after('approved_at');
+            $table->unsignedBigInteger('handover_by_teacher_id')->nullable()->after('approved_at');
             $table->dateTime('handed_over_at')->nullable()->after('handover_by_teacher_id');
             $table->text('handover_notes')->nullable()->after('handed_over_at');
 

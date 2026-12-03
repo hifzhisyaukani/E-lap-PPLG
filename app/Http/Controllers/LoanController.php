@@ -393,7 +393,10 @@ class LoanController extends Controller
                 ->first();
         } else {
             $laptop = Laptop::query()
-                ->where('serial_number', $id)
+                ->where(function ($query) use ($id) {
+                    $query->where('asset_code', $id)
+                        ->orWhere('serial_number', $id);
+                })
                 ->first();
 
             if (! $laptop) {
@@ -449,7 +452,7 @@ class LoanController extends Controller
                         'rombel' => $legacyReservation->rombel ?? '-',
                         'major' => null,
                         'laptop_name' => $reservedLaptop?->name ?? 'Unit booking',
-                        'laptop_code' => $reservedLaptop?->serial_number ?? '-',
+                        'laptop_code' => $reservedLaptop?->asset_code ?? $reservedLaptop?->serial_number ?? '-',
                         'borrowed_at' => $legacyReservation->handed_over_at?->format('d-m-Y H:i'),
                         'due_at' => Carbon::parse(
                             $legacyReservation->getRawOriginal('booking_date').' '.$legacyReservation->end_time
@@ -477,7 +480,7 @@ class LoanController extends Controller
                 'rombel' => $loan->student->rombel,
                 'major' => $loan->student->major?->name_major,
                 'laptop_name' => $loan->laptop->name,
-                'laptop_code' => $loan->laptop->serial_number,
+                'laptop_code' => $loan->laptop?->asset_code ?? $loan->laptop?->serial_number ?? '-',
                 'borrowed_at' => $loan->borrowed_at?->format('d-m-Y H:i'),
                 'due_at' => $loan->due_at?->format('d-m-Y H:i'),
                 'room' => $loan->room,

@@ -15,7 +15,7 @@ return new class extends Migration
 
         Schema::create('exam_loans', function (Blueprint $table) {
             $table->id('id_exam_loan');
-            $table->bigInteger('user_id');
+            $table->unsignedBigInteger('user_id');
             $table->foreign('user_id')->references('id_user')->on('users');
             $table->string('room', 100);
             $table->text('description')->nullable();

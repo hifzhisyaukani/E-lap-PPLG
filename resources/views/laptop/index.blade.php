@@ -30,6 +30,10 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2">
+                    <a href="{{ route('laptop.qr-labels') }}" target="_blank"
+                        class="btn btn-outline-dark fw-bold px-3 py-2 rounded-3">
+                        Cetak QR Semua
+                    </a>
                     <button type="button" class="btn btn-success fw-bold text-white px-3 py-2 rounded-3" data-bs-toggle="modal" data-bs-target="#importLaptopModal">
                         Import Excel
                     </button>
@@ -47,6 +51,7 @@
                             <th style="width: 50px;">No</th>
                             <th>Nama Barang</th>
                             <th>ID Barang</th>
+                            <th>Kode Barcode</th>
                             <th>Kondisi</th>
                             <th>Status</th>
                             <th>Ruangan</th>
@@ -86,6 +91,7 @@
                     {data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false},
                     {data: 'name', name: 'name'},
                     {data: 'serial_number', name: 'serial_number'},
+                    {data: 'asset_code', name: 'asset_code'},
                     {data: 'condition', name: 'condition'},
                     {data: 'status', name: 'status'},
                     {data: 'room', name: 'room'},

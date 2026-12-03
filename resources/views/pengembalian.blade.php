@@ -15,15 +15,20 @@
             <div class="col-lg-6">
                 <div class="card border-0 shadow-sm rounded-4 p-4">
                     <div class="card border-0 bg-light rounded-3 p-3 mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="fw-bold text-dark small">Scan QR Peminjaman</span>
-                            <button type="button" id="start-qr" class="btn btn-outline-primary btn-sm fw-bold">
-                                Mulai Scan
-                            </button>
+                        <div class="d-flex flex-column flex-sm-row justify-content-between gap-2 mb-2">
+                            <span class="fw-bold text-dark small align-self-center">Pilih jenis QR untuk mencari peminjaman</span>
+                            <div class="d-flex gap-2">
+                                <button type="button" id="start-nis-qr" class="btn btn-outline-primary btn-sm fw-bold">
+                                    Scan NIS
+                                </button>
+                                <button type="button" id="start-laptop-qr" class="btn btn-outline-success btn-sm fw-bold">
+                                    Scan Laptop
+                                </button>
+                            </div>
                         </div>
                         <div id="qr-reader" class="rounded-3 overflow-hidden d-none"></div>
                         <div id="qr-message" class="small text-muted mt-2">
-                            Kamera belum dimulai.
+                            Pilih Scan NIS atau Scan Laptop.
                         </div>
                     </div>
 
@@ -154,52 +159,119 @@
             const lookupMessage = document.getElementById('lookup-message');
             const loanCard = document.getElementById('loan-card');
             const bookingReturnInfo = document.getElementById('booking-return-info');
-            const startQrButton = document.getElementById('start-qr');
             const qrReader = document.getElementById('qr-reader');
             const qrMessage = document.getElementById('qr-message');
+            const scanButtons = {
+                SISWA: document.getElementById('start-nis-qr'),
+                LAPTOP: document.getElementById('start-laptop-qr'),
+            };
 
-            let html5QrCode = null;
+            let scanner = null;
+            let activeScanType = null;
             let qrAlreadyFound = false;
 
             async function stopQrScanner() {
-                if (!html5QrCode) {
+                if (!scanner) {
                     return;
                 }
 
-                try {
-                    await html5QrCode.stop();
-                    html5QrCode.clear();
-                } catch (error) {
-                    // Kamera mungkin sudah berhenti.
+                const activeScanner = scanner;
+                const scanType = activeScanType;
+                scanner = null;
+                activeScanType = null;
+                qrReader.classList.add('d-none');
+                if (scanType) {
+                    scanButtons[scanType].textContent = scanType === 'SISWA' ? 'Scan NIS' : 'Scan Laptop';
                 }
 
-                html5QrCode = null;
-                qrReader?.classList.add('d-none');
-
-                if (startQrButton) {
-                    startQrButton.textContent = 'Mulai Scan';
+                try {
+                    await activeScanner.stop();
+                    activeScanner.clear();
+                } catch (error) {
+                    qrMessage.className = 'small text-danger mt-2';
+                    qrMessage.textContent = 'Kamera QR gagal dihentikan dengan benar.';
                 }
             }
 
-            async function startQrScanner() {
+            function decodeIdentifier(decodedText, expectedType) {
+                let identifier = decodedText.trim();
+                let hasExplicitType = false;
+                let isJsonPayload = false;
+
+                if (identifier.includes('|')) {
+                    hasExplicitType = true;
+                    const separatorIndex = identifier.indexOf('|');
+                    const type = identifier.slice(0, separatorIndex).trim().toUpperCase();
+
+                    if (type !== expectedType) {
+                        return { error: `QR ini bukan QR ${expectedType === 'SISWA' ? 'NIS siswa' : 'laptop'}.` };
+                    }
+
+                    identifier = identifier.slice(separatorIndex + 1).trim();
+                }
+
+                if (identifier.startsWith('{')) {
+                    isJsonPayload = true;
+                    try {
+                        const qrData = JSON.parse(identifier);
+                        const qrType = String(qrData.type || '').trim().toUpperCase();
+                        const qrValue = expectedType === 'SISWA'
+                            ? qrData.nis
+                            : qrData.asset_code || qrData.laptop || qrData.serial_number;
+
+                        if (qrType && qrType !== expectedType) {
+                            return { error: `QR ini bukan QR ${expectedType === 'SISWA' ? 'NIS siswa' : 'laptop'}.` };
+                        }
+
+                        if (!qrType && !qrValue) {
+                            return { error: `QR ini bukan QR ${expectedType === 'SISWA' ? 'NIS siswa' : 'laptop'}.` };
+                        }
+
+                        identifier = expectedType === 'SISWA'
+                            ? String(qrValue || '').trim()
+                            : String(qrValue || '').trim();
+                    } catch (error) {
+                        return { error: 'Format QR tidak valid.' };
+                    }
+                }
+
+                if (!hasExplicitType && !isJsonPayload) {
+                    const isLaptopCode = identifier.toUpperCase().startsWith('LPT-');
+
+                    if ((expectedType === 'LAPTOP' && !isLaptopCode) || (expectedType === 'SISWA' && isLaptopCode)) {
+                        return { error: `QR ini bukan QR ${expectedType === 'SISWA' ? 'NIS siswa' : 'laptop'}.` };
+                    }
+                }
+
+                return identifier
+                    ? { value: identifier }
+                    : { error: `QR tidak berisi ${expectedType === 'SISWA' ? 'NIS siswa' : 'kode laptop'}.` };
+            }
+
+            async function startQrScanner(expectedType) {
                 if (typeof Html5Qrcode === 'undefined') {
                     qrMessage.className = 'small text-danger mt-2';
                     qrMessage.textContent = 'Library HTML5 QR Scanner belum dimuat.';
                     return;
                 }
 
-                if (html5QrCode) {
+                if (scanner && activeScanType === expectedType) {
                     await stopQrScanner();
                     return;
                 }
 
-                html5QrCode = new Html5Qrcode('qr-reader');
+                if (scanner) {
+                    await stopQrScanner();
+                }
+
+                scanner = new Html5Qrcode('qr-reader');
+                activeScanType = expectedType;
                 qrAlreadyFound = false;
                 qrReader.classList.remove('d-none');
-                startQrButton.textContent = 'Matikan Kamera';
+                scanButtons[expectedType].textContent = 'Matikan Kamera';
 
                 try {
-                    await html5QrCode.start(
+                    await scanner.start(
                         { facingMode: 'environment' },
                         { fps: 10, qrbox: { width: 250, height: 250 } },
                         async function (decodedText) {
@@ -208,49 +280,18 @@
                             }
 
                             qrAlreadyFound = true;
-                            let identifier = decodedText.trim();
+                            const decoded = decodeIdentifier(decodedText, expectedType);
 
-                            if (identifier.includes('|')) {
-                                const [type, value] = identifier.split('|');
-                                const normalizedType = type.trim().toUpperCase();
-
-                                if (normalizedType !== 'SISWA' && normalizedType !== 'LAPTOP') {
-                                    qrMessage.className = 'small text-danger mt-2';
-                                    qrMessage.textContent = 'Format QR tidak dikenali.';
-                                    qrAlreadyFound = false;
-                                    return;
-                                }
-
-                                identifier = value.trim();
-                            }
-
-                            if (identifier.startsWith('{')) {
-                                try {
-                                    const qrData = JSON.parse(identifier);
-                                    identifier = String(
-                                        qrData.nis ||
-                                        qrData.laptop ||
-                                        qrData.serial_number ||
-                                        ''
-                                    ).trim();
-                                } catch (error) {
-                                    qrMessage.className = 'small text-danger mt-2';
-                                    qrMessage.textContent = 'Format QR JSON tidak valid.';
-                                    qrAlreadyFound = false;
-                                    return;
-                                }
-                            }
-
-                            if (!identifier) {
+                            if (decoded.error) {
                                 qrMessage.className = 'small text-danger mt-2';
-                                qrMessage.textContent = 'QR tidak berisi NIS atau kode laptop.';
+                                qrMessage.textContent = decoded.error;
                                 qrAlreadyFound = false;
                                 return;
                             }
 
-                            identifierInput.value = identifier;
+                            identifierInput.value = decoded.value;
                             qrMessage.className = 'small text-success mt-2';
-                            qrMessage.textContent = 'QR berhasil dipindai. Mencari peminjaman...';
+                            qrMessage.textContent = `QR ${expectedType === 'SISWA' ? 'NIS' : 'laptop'} berhasil dipindai. Mencari peminjaman...`;
 
                             await stopQrScanner();
                             await findActiveLoan();
@@ -259,7 +300,7 @@
                     );
 
                     qrMessage.className = 'small text-success mt-2';
-                    qrMessage.textContent = 'Arahkan QR siswa atau laptop ke kamera.';
+                    qrMessage.textContent = `Arahkan QR ${expectedType === 'SISWA' ? 'NIS siswa' : 'laptop'} ke kamera.`;
                 } catch (error) {
                     await stopQrScanner();
                     qrMessage.className = 'small text-danger mt-2';
@@ -341,7 +382,12 @@
             }
 
             findButton?.addEventListener('click', findActiveLoan);
-            startQrButton?.addEventListener('click', startQrScanner);
+            scanButtons.SISWA?.addEventListener('click', function () {
+                startQrScanner('SISWA');
+            });
+            scanButtons.LAPTOP?.addEventListener('click', function () {
+                startQrScanner('LAPTOP');
+            });
 
             identifierInput?.addEventListener('keydown', function (event) {
                 if (event.key === 'Enter') {

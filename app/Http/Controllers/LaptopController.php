@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Imports\LaptopImport;
 use App\Models\Laptop;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
@@ -90,9 +91,18 @@ class LaptopController extends Controller
         return view('laptop.index');
     }
 
+    public function qrLabels(): View
+    {
+        $laptops = Laptop::query()
+            ->orderBy('name')
+            ->get(['asset_code', 'name', 'serial_number']);
+
+        return view('laptop.qr-labels', compact('laptops'));
+    }
+
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:100',
             'serial_number' => 'required|string|max:100|unique:laptops,serial_number',
             'condition' => 'required|in:baik,kurang_baik,rusak',
@@ -100,7 +110,8 @@ class LaptopController extends Controller
             'room' => 'nullable|string|max:100',
         ]);
 
-        Laptop::create($request->all());
+        $validated['asset_code'] = Laptop::generateAssetCode();
+        Laptop::create($validated);
 
         return redirect()->route('laptop.index')->with('success', 'Data laptop berhasil ditambahkan!');
     }
@@ -109,7 +120,7 @@ class LaptopController extends Controller
     {
         $laptop = Laptop::findOrFail($id);
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:100',
             'serial_number' => 'required|string|max:100|unique:laptops,serial_number,'.$id.',id_laptop',
             'condition' => 'required|in:baik,kurang_baik,rusak',
@@ -117,7 +128,7 @@ class LaptopController extends Controller
             'room' => 'nullable|string|max:100',
         ]);
 
-        $laptop->update($request->all());
+        $laptop->update($validated);
 
         return redirect()->route('laptop.index')->with('success', 'Data laptop berhasil diperbarui!');
     }

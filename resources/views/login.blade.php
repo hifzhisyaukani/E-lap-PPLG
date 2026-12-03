@@ -545,7 +545,7 @@
                         Satu Sistem Untuk Seluruh Kebutuhan Inventaris Lab PPLG
                     </h2>
                     <p class="hero-description">
-                        Masuk dengan akun laboran atau guru pendamping untuk memantau sirkulasi peminjaman laptop secara
+                        Masuk dengan akun Guru atau Sapras untuk mengelola inventaris dan sirkulasi laptop secara
                         instan dan efisien.
                     </p>
                 </div>
@@ -564,7 +564,7 @@
                     <!-- Form Title Header -->
                     <div class="card-header">
                         <h3 class="card-title">Selamat Datang</h3>
-                        <!-- <p class="card-subtitle">Gunakan kredensial resmi laboran atau guru PPLG</p> -->
+                        <!-- <p class="card-subtitle">Gunakan kredensial resmi Guru atau Sapras</p> -->
                     </div>
 
                     <!-- Form Inputs -->

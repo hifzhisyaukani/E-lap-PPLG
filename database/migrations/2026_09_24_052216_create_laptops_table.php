@@ -20,7 +20,7 @@ return new class extends Migration
             $table->enum('condition', ['baik', 'kurang_baik', 'rusak']);
             $table->enum('status', ['tersedia', 'dipinjam', 'ujian', 'maintenance']);
             $table->string('room', 100)->nullable();
-            $table->bigInteger('responsible_user_id')->nullable();
+            $table->unsignedBigInteger('responsible_user_id')->nullable();
             $table->foreign('responsible_user_id')->references('id_user')->on('users');
         });
 

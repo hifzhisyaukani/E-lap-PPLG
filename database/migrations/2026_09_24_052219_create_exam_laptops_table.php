@@ -15,9 +15,9 @@ return new class extends Migration
 
         Schema::create('exam_laptops', function (Blueprint $table) {
             $table->id('id_exam_laptop');
-            $table->bigInteger('exam_loan_id');
+            $table->unsignedBigInteger('exam_loan_id');
             $table->foreign('exam_loan_id')->references('id_exam_loan')->on('exam_loans');
-            $table->bigInteger('laptop_id');
+            $table->unsignedBigInteger('laptop_id');
             $table->foreign('laptop_id')->references('id_laptop')->on('laptops');
             $table->boolean('returned');
             $table->dateTime('returned_at')->nullable();

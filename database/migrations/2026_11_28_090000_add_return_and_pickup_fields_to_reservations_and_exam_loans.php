@@ -24,7 +24,7 @@ return new class extends Migration
 
         Schema::table('reservations', function (Blueprint $table) {
             $table->text('pickup_note')->nullable()->after('approved_at');
-            $table->bigInteger('returned_by_teacher_id')->nullable()->after('handover_notes');
+            $table->unsignedBigInteger('returned_by_teacher_id')->nullable()->after('handover_notes');
             $table->dateTime('returned_at')->nullable()->after('returned_by_teacher_id');
             $table->string('return_condition', 30)->nullable()->after('returned_at');
             $table->text('return_notes')->nullable()->after('return_condition');
@@ -33,7 +33,7 @@ return new class extends Migration
         });
 
         Schema::table('exam_loans', function (Blueprint $table) {
-            $table->bigInteger('returned_by_teacher_id')->nullable()->after('id_teacher');
+            $table->unsignedBigInteger('returned_by_teacher_id')->nullable()->after('id_teacher');
             $table->foreign('returned_by_teacher_id')->references('id_teacher')->on('teachers')->nullOnDelete();
         });
 

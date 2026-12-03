@@ -16,8 +16,8 @@ return new class extends Migration
         Schema::create('reservations', function (Blueprint $table) {
             $table->bigIncrements('id_reservation');
             $table->string('borrower_type', 20)->default('murid'); // murid / guru
-            $table->bigInteger('id_student')->nullable();
-            $table->bigInteger('id_user')->nullable(); // jika diajukan guru yang login
+            $table->unsignedBigInteger('id_student')->nullable();
+            $table->unsignedBigInteger('id_user')->nullable(); // jika diajukan guru yang login
 
             // Biodata murid (bisa diisi langsung oleh murid tanpa login)
             $table->string('nis', 20)->nullable();
@@ -33,7 +33,7 @@ return new class extends Migration
 
             // Status persetujuan
             $table->enum('status', ['menunggu', 'disetujui', 'ditolak', 'selesai', 'dibatalkan'])->default('menunggu');
-            $table->bigInteger('approved_by')->nullable();
+            $table->unsignedBigInteger('approved_by')->nullable();
             $table->dateTime('approved_at')->nullable();
             $table->text('rejection_reason')->nullable();
             $table->boolean('sop_agreed')->default(true);
@@ -48,7 +48,7 @@ return new class extends Migration
         Schema::create('reservation_laptops', function (Blueprint $table) {
             $table->bigIncrements('id_reservation_laptop');
             $table->unsignedBigInteger('id_reservation');
-            $table->bigInteger('id_laptop');
+            $table->unsignedBigInteger('id_laptop');
             $table->timestamps();
 
             $table->foreign('id_reservation')->references('id_reservation')->on('reservations')->cascadeOnDelete();

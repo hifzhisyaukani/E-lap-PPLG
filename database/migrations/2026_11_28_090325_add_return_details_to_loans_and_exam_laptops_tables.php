@@ -17,7 +17,7 @@ return new class extends Migration
         });
 
         Schema::table('exam_laptops', function (Blueprint $table) {
-            $table->bigInteger('returned_by_teacher_id')->nullable()->after('returned_at');
+            $table->unsignedBigInteger('returned_by_teacher_id')->nullable()->after('returned_at');
             $table->string('return_condition', 30)->nullable()->after('returned_at');
             $table->text('return_notes')->nullable()->after('return_condition');
 

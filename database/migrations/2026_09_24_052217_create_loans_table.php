@@ -15,13 +15,13 @@ return new class extends Migration
 
         Schema::create('loans', function (Blueprint $table) {
             $table->id('id_loan');
-            $table->bigInteger('id_student');
+            $table->unsignedBigInteger('id_student');
             $table->foreign('id_student')->references('id_student')->on('students');
-            $table->bigInteger('id_laptop');
+            $table->unsignedBigInteger('id_laptop');
             $table->foreign('id_laptop')->references('id_laptop')->on('laptops');
-            $table->bigInteger('given_by');
+            $table->unsignedBigInteger('given_by');
             $table->foreign('given_by')->references('id_user')->on('users');
-            $table->bigInteger('returned_to')->nullable();
+            $table->unsignedBigInteger('returned_to')->nullable();
             $table->foreign('returned_to')->references('id_user')->on('users');
             $table->dateTime('borrowed_at');
             $table->dateTime('due_at');
