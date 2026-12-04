@@ -10,7 +10,7 @@ use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 use Maatwebsite\Excel\Facades\Excel;
-use Yajra\DataTables\Facades\DataTables; // Ini wajib dipanggil
+use Yajra\DataTables\Facades\DataTables;
 
 class LaptopController extends Controller
 {
@@ -19,12 +19,14 @@ class LaptopController extends Controller
         // JIKA REQUEST DARI YAJRA DATATABLES (AJAX)
         if ($request->ajax()) {
             $query = Laptop::query()->with(['reservationLaptops.reservation' => function ($q) {
-                $q->whereIn('status', ['menunggu', 'disetujui']);
+                $q->whereIn('status', ['menunggu', 'disetujui'])
+                    ->whereDate('booking_date', '>=', today());
             }]);
 
             // Fitur Filter Status
             if ($request->filled('status')) {
                 $query->where('status', $request->status);
+
             }
 
             return DataTables::of($query)

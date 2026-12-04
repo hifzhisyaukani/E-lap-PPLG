@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Laptop;
+use App\Models\Loan;
 use App\Models\Reservation;
 use App\Models\ReservationLaptop;
 use App\Models\Student;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables; //
 
 class ReservationController extends Controller
 {
@@ -73,10 +75,8 @@ class ReservationController extends Controller
             'borrower_type' => ['nullable', 'string', 'in:murid,guru'],
             'name' => ['required', 'string', 'max:100'],
             'nis' => ['nullable', 'string', 'max:20'],
-            'rayon' => ['nullable', 'string', 'max:50'],
             'rombel' => ['nullable', 'string', 'max:50'],
             'purpose' => ['required', 'string', 'max:255'],
-            'room' => ['required', 'string', 'max:100'],
             'booking_date' => ['required', 'date', 'after_or_equal:today'],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
@@ -138,18 +138,20 @@ class ReservationController extends Controller
         }
 
         $userId = Auth::check() ? Auth::id() : null;
-
-        DB::transaction(function () use ($validated, $borrowerType, $userId, $studentId) {
+        //
+        $firstLaptop = Laptop::find($validated['laptop_ids'][0]);
+        $autoRoom = $firstLaptop?->room ?? 'Lab PPLG';
+        //
+        DB::transaction(function () use ($validated, $borrowerType, $userId, $studentId, $autoRoom) { //
             $reservation = Reservation::create([
                 'borrower_type' => $borrowerType,
                 'id_student' => $studentId,
                 'id_user' => $userId,
                 'nis' => $borrowerType === 'murid' ? ($validated['nis'] ?? null) : null,
                 'name' => $validated['name'],
-                'rayon' => $borrowerType === 'murid' ? ($validated['rayon'] ?? null) : null,
                 'rombel' => $borrowerType === 'murid' ? ($validated['rombel'] ?? null) : null,
                 'purpose' => $validated['purpose'],
-                'room' => $validated['room'],
+                'room' => $autoRoom, //
                 'booking_date' => $validated['booking_date'],
                 'start_time' => $validated['start_time'],
                 'end_time' => $validated['end_time'],
@@ -205,25 +207,115 @@ class ReservationController extends Controller
     /**
      * [KHUSUS GURU/LABORAN] Halaman Manajemen & ACC Booking
      */
-    public function index(Request $request): View
+    public function index(Request $request)
     {
+        $teachers = Teacher::orderBy('name')->get();
         $statusFilter = $request->query('status', 'semua');
 
-        $query = Reservation::with([
-            'reservationLaptops.laptop',
-            'approver',
-            'handoverTeacher',
-            'returnTeacher',
-        ])
-            ->orderByRaw("FIELD(status, 'menunggu', 'disetujui', 'dipinjam', 'dikembalikan', 'ditolak', 'selesai', 'dibatalkan')")
-            ->orderByDesc('booking_date')
-            ->orderBy('start_time');
+        if ($request->ajax()) {
+            $query = Reservation::with([
+                'reservationLaptops.laptop',
+                'approver',
+                'handoverTeacher',
+                'returnTeacher',
+            ])
+                ->orderByRaw("FIELD(status, 'menunggu', 'disetujui', 'dipinjam', 'dikembalikan', 'ditolak', 'selesai', 'dibatalkan')")
+                ->orderByDesc('booking_date')
+                ->orderBy('start_time');
 
-        if ($statusFilter !== 'semua' && in_array($statusFilter, ['menunggu', 'disetujui', 'dipinjam', 'dikembalikan', 'ditolak', 'selesai', 'dibatalkan'])) {
-            $query->where('status', $statusFilter);
+            if ($statusFilter === 'dikembalikan') {
+                $query->whereIn('status', ['dikembalikan', 'selesai']);
+            } elseif ($statusFilter !== 'semua' && in_array($statusFilter, ['menunggu', 'disetujui', 'dipinjam', 'ditolak', 'selesai', 'dibatalkan'])) {
+                $query->where('status', $statusFilter);
+            }
+
+            return DataTables::of($query)
+                ->addColumn('borrower', function ($r) {
+                    if ($r->borrower_type === 'guru') {
+                        $sub = '<span class="badge bg-primary-subtle text-primary border border-primary-subtle">Guru</span> Tenaga Pendidik / Pengajar';
+                    } else {
+                        $sub = '<span class="badge bg-light text-dark border">Murid</span> NIS: '.e($r->nis ?: '-').' | Kelas: '.e($r->rombel ?: '-');
+                    }
+
+                    return '<div class="fw-bold text-dark">'.e($r->name).'</div><div class="small text-muted">'.$sub.'</div>';
+                })
+                ->addColumn('schedule', function ($r) {
+                    $date = $r->booking_date ? $r->booking_date->format('d M Y') : '-';
+                    $time = substr($r->start_time, 0, 5).' - '.substr($r->end_time, 0, 5).' WIB';
+
+                    return '<div class="fw-semibold text-dark">'.$date.'</div><div class="small text-muted">'.$time.'</div>';
+                })
+                ->addColumn('room_purpose', function ($r) {
+                    return '<div class="fw-semibold">'.e($r->room).'</div>'
+                        .'<div class="small text-muted text-truncate" style="max-width: 200px;">'.e($r->purpose).'</div>';
+                })
+                ->addColumn('laptops', function ($r) {
+                    $count = $r->reservationLaptops->count();
+                    $serials = $r->reservationLaptops->take(2)
+                        ->map(fn ($rl) => '<span class="d-inline-block me-1">'.e($rl->laptop?->serial_number).'</span>')
+                        ->implode('');
+                    $extra = $count > 2 ? '<span>+'.($count - 2).' lainnya</span>' : '';
+
+                    return '<span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">'
+                        .$count.' Unit Laptop</span>'
+                        .'<div class="small text-muted mt-1">'.$serials.$extra.'</div>';
+                })
+                ->addColumn('status_badge', function ($r) {
+                    if ($r->status === 'menunggu') {
+                        return '<span class="badge bg-warning text-dark px-3 py-2 rounded-pill">Menunggu ACC</span>';
+                    }
+                    if ($r->status === 'disetujui') {
+                        return '<span class="badge bg-success px-3 py-2 rounded-pill">Disetujui</span>'
+                            .'<div class="small text-muted mt-1" style="font-size: 11px;">Oleh: '.e($r->approver?->name ?? 'Admin').'</div>';
+                    }
+                    if ($r->status === 'ditolak') {
+                        $reason = $r->rejection_reason ? '<div class="small text-danger mt-1" style="font-size: 11px;">"'.e($r->rejection_reason).'"</div>' : '';
+
+                        return '<span class="badge bg-danger px-3 py-2 rounded-pill">Ditolak</span>'.$reason;
+                    }
+
+                    return '<span class="badge bg-secondary px-3 py-2 rounded-pill">'.e(ucfirst($r->status)).'</span>';
+                })
+                ->addColumn('action', function ($r) {
+                    if ($r->status === 'menunggu') {
+                        return '<div class="d-flex justify-content-end gap-2">'
+                            .'<button type="button" class="btn btn-success btn-sm rounded-pill px-3 btn-approve" data-id="'.$r->id_reservation.'" data-name="'.e($r->name).'" data-bs-toggle="modal" data-bs-target="#approveModal">ACC</button>'
+                            .'<button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 btn-reject" data-id="'.$r->id_reservation.'" data-name="'.e($r->name).'" data-bs-toggle="modal" data-bs-target="#rejectModal">Tolak</button>'
+                            .'</div>';
+                    }
+                    if ($r->status === 'disetujui') {
+                        return '<button type="button" class="btn btn-primary btn-sm rounded-pill px-3 btn-pickup" '
+                            .'data-id="'.$r->id_reservation.'" '
+                            .'data-name="'.e($r->name).'" '
+                            .'data-bs-toggle="modal" data-bs-target="#pickupModal">'
+                            .'Pinjam / Serahkan</button>';
+                    }
+                    if ($r->status === 'dipinjam') {
+                        return '<span class="small text-muted">Pindai QR pada halaman Pengembalian untuk mencatat unit.</span>';
+                    }
+                    if (in_array($r->status, ['dikembalikan', 'selesai'])) {
+                        return '<div class="small text-success fw-bold">Sudah dikembalikan</div>'
+                            .'<div class="small text-muted" style="font-size: 11px;">Oleh Guru: '.e($r->returnTeacher?->name ?? '-').'</div>';
+                    }
+
+                    return '<span class="text-muted small">Selesai diverifikasi</span>';
+                })
+                ->filterColumn('borrower', function ($q, $keyword) {
+                    $q->where(function ($sub) use ($keyword) {
+                        $sub->where('name', 'like', "%{$keyword}%")
+                            ->orWhere('nis', 'like', "%{$keyword}%")
+                            ->orWhere('rombel', 'like', "%{$keyword}%");
+                    });
+                })
+                ->filterColumn('room_purpose', function ($q, $keyword) {
+                    $q->where(function ($sub) use ($keyword) {
+                        $sub->where('room', 'like', "%{$keyword}%")
+                            ->orWhere('purpose', 'like', "%{$keyword}%");
+                    });
+                })
+                ->rawColumns(['borrower', 'schedule', 'room_purpose', 'laptops', 'status_badge', 'action'])
+                ->make(true);
         }
-
-        $reservations = $query->paginate(15);
 
         $counts = [
             'semua' => Reservation::count(),
@@ -234,7 +326,7 @@ class ReservationController extends Controller
             'ditolak' => Reservation::where('status', 'ditolak')->count(),
         ];
 
-        return view('booking.admin_index', compact('reservations', 'counts', 'statusFilter'));
+        return view('booking.admin_index', compact('counts', 'statusFilter', 'teachers'));
     }
 
     /**
@@ -313,5 +405,47 @@ class ReservationController extends Controller
         ]);
 
         return back()->with('success', "Booking oleh {$reservation->name} telah ditolak.");
+    }
+
+    public function pickup(Request $request, int $id): RedirectResponse
+    {
+        $request->validate([
+            'given_by' => ['required', 'exists:teachers,id_teacher'],
+        ]);
+
+        $reservation = Reservation::with('reservationLaptops.laptop')->findOrFail($id);
+
+        if ($reservation->status !== 'disetujui') {
+            return back()->with('error', 'Booking belum disetujui atau sudah diproses.');
+        }
+
+        $student = Student::where('nis', $reservation->nis)->first();
+
+        foreach ($reservation->reservationLaptops as $rl) {
+            if ($student) {
+                Loan::create([
+                    'id_student' => $student->id_student,
+                    'reservation_id' => $reservation->id_reservation,
+                    'id_laptop' => $rl->id_laptop,
+                    'id_teacher' => $request->given_by,
+                    'given_by' => Auth::id(),
+                    'borrowed_at' => now(),
+                    'due_at' => $reservation->booking_date->format('Y-m-d').' '.$reservation->end_time,
+                    'room' => $reservation->room,
+                    'status' => 'dipinjam',
+                ]);
+            }
+
+            $rl->laptop->update(['status' => 'dipinjam']);
+        }
+
+        $reservation->update([
+            'status' => 'dipinjam',
+            'handover_by_teacher_id' => $request->given_by,
+            'handed_over_at' => now(),
+        ]);
+
+        return back()->with('success', 'Laptop berhasil diserahkan dan dicatat.');
+
     }
 }

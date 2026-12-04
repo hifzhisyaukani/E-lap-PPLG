@@ -24,8 +24,7 @@ class DashboardController extends Controller
 
         $latestLoans = Loan::with(['student', 'laptop'])
             ->latest('borrowed_at')
-            ->limit(5)
-            ->get();
+            ->paginate(5);
 
         $pendingReservations = Reservation::with(['reservationLaptops.laptop'])
             ->where('status', 'menunggu')

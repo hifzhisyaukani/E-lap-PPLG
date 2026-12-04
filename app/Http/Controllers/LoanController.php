@@ -93,6 +93,7 @@ class LoanController extends Controller
                 ->with('laptop')
                 ->first();
 
+            // /
             $otherActiveExamBooking = Reservation::query()
                 ->where('borrower_type', 'murid')
                 ->where('nis', $student->nis)
@@ -139,6 +140,7 @@ class LoanController extends Controller
                     ])->values(),
                 ],
             ]);
+            // //////
         }
 
         $activeLoan = Loan::with('laptop')

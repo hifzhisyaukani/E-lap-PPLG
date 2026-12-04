@@ -49,6 +49,9 @@ Route::middleware(['auth', 'role:guru'])->group(function () {
     Route::post('/persetujuan-booking/{id}/approve', [ReservationController::class, 'approve'])->name('booking.admin.approve');
     Route::post('/persetujuan-booking/{id}/reject', [ReservationController::class, 'reject'])->name('booking.admin.reject');
 
+    Route::post('/persetujuan-booking/{id}/pickup', [ReservationController::class, 'pickup'])
+        ->name('booking.admin.pickup');
+
     Route::get('/peminjaman', [LoanController::class, 'index'])->name('peminjaman');
     Route::get('/peminjaman/siswa/{nis}', [LoanController::class, 'findStudent'])
         ->name('peminjaman.student.lookup');

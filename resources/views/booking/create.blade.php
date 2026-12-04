@@ -133,39 +133,33 @@
                             </select>
                         </div>
 
-                        <!-- Khusus Siswa: Autocomplete NIS Siswa -->
                         <div id="murid-nis-wrapper" class="mb-3 {{ old('borrower_type', 'murid') === 'murid' ? '' : 'd-none' }}">
                             <label for="nis" class="form-label small fw-semibold">NIS Siswa</label>
                             <div class="input-group">
                                 <input type="text" name="nis" id="nis" class="form-control"
-                                    placeholder="Contoh: 12511080" value="{{ old('nis') }}">
-                                <button class="btn btn-outline-primary" type="button" id="btn-lookup-nis">Cari</button>
+                                    placeholder="Contoh: 12511080" value="{{ old('nis') }}"
+                                    {{ old('borrower_type', 'murid') === 'murid' ? 'required' : '' }}>
+                                <button class="btn btn-primary fw-semibold" type="button" id="btn-lookup-nis">Cari</button>
                             </div>
-                            <div id="nis-feedback" class="small mt-1"></div>
+                            <div id="nis-feedback" class="small mt-2">
+                                @if (old('name') && old('borrower_type', 'murid') === 'murid')
+                                    <div class="alert alert-success py-2 px-3 mb-0 small">
+                                        Data ditemukan: <strong>{{ old('name') }}</strong> ({{ old('rombel', '-') }})
+                                    </div>
+                                @endif
+                            </div>
                         </div>
 
-                        <div class="mb-3">
+                        <!-- Input Nama Manual -->
+                        <div id="manual-name-wrapper" class="mb-3 {{ old('borrower_type') === 'guru' ? '' : 'd-none' }}">
                             <label for="name" class="form-label small fw-semibold">Nama Lengkap <span
                                     class="text-danger">*</span></label>
-                            <input type="text" name="name" id="name" class="form-control" placeholder="Nama lengkap Anda"
-                                value="{{ old('name') }}" required>
+                            <input type="text" name="name" id="name" class="form-control" placeholder="Nama Guru / Pengajar"
+                                value="{{ old('name') }}" {{ old('borrower_type') === 'guru' ? 'required' : '' }}>
                         </div>
 
-                        <!-- Khusus Siswa: Rayon & Rombel -->
-                        <div id="murid-class-wrapper" class="{{ old('borrower_type', 'murid') === 'murid' ? '' : 'd-none' }}">
-                            <div class="row g-2 mb-3">
-                                <div class="col-6">
-                                    <label for="rayon" class="form-label small fw-semibold">Rayon</label>
-                                    <input type="text" name="rayon" id="rayon" class="form-control"
-                                        placeholder="Cis 3 / Wik 2" value="{{ old('rayon') }}">
-                                </div>
-                                <div class="col-6">
-                                    <label for="rombel" class="form-label small fw-semibold">Rombel / Kelas</label>
-                                    <input type="text" name="rombel" id="rombel" class="form-control"
-                                        placeholder="XI PPLG 2" value="{{ old('rombel') }}">
-                                </div>
-                            </div>
-                        </div>
+                        <!-- Hidden rombel agar tetap terkirim ke backend saat mode Siswa -->
+                        <input type="hidden" name="rombel" id="rombel" value="{{ old('rombel') }}">
                     </div>
 
                     <div class="card border-0 shadow-sm rounded-4 p-4">
@@ -202,7 +196,7 @@
                             <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 rounded-pill preset-booking-btn" style="font-size: 11px;" data-start="12:30" data-end="15:00">12:30 - 15:00</button>
                             <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 rounded-pill preset-booking-btn" style="font-size: 11px;" data-start="08:00" data-end="15:00">Seharian (15:00)</button>
                         </div>
-
+{{-- 
                         <div class="mb-3">
                             <label for="room" class="form-label small fw-semibold">Ruang Pengambilan / Lab <span
                                     class="text-danger">*</span></label>
@@ -211,7 +205,7 @@
                                 <option value="Ruang 202" {{ old('room') === 'Ruang 202' ? 'selected' : '' }}>202</option>
                                 <option value="Ruang 321" {{ old('room') === 'Ruang 321' ? 'selected' : '' }}>321</option>
                             </select>
-                        </div>
+                        </div> --}}
 
                         <div class="mb-3">
                             <label for="purpose" class="form-label small fw-semibold">Tujuan Penggunaan <span
@@ -290,7 +284,7 @@
                                     class="laptop-card p-3 rounded-3 d-flex align-items-center gap-3 {{ $isSelected ? 'selected' : '' }}"
                                     data-approved-dates="{{ json_encode($approvedDates) }}"
                                     data-pending-reservations="{{ json_encode($pendingReservations) }}">
-                                    <input type="checkbox" name="laptop_ids[]" value="{{ $laptop->id_laptop }}"
+                                    <input type="checkbox" name="laptop_ids[]" value="{{ $laptop->id_laptop }}" data-room="{{ $laptop->room ?? '' }}" 
                                         class="form-check-input mt-0 laptop-checkbox" {{ $isSelected ? 'checked' : '' }}>
                                     <div class="flex-grow-1">
                                         <div class="d-flex justify-content-between align-items-center">
@@ -367,19 +361,23 @@
             const typeGuru = document.getElementById('type_guru');
             const guruWrapper = document.getElementById('guru-wrapper');
             const muridNisWrapper = document.getElementById('murid-nis-wrapper');
-            const muridClassWrapper = document.getElementById('murid-class-wrapper');
+            const manualNameWrapper = document.getElementById('manual-name-wrapper');
             const teacherPicker = document.getElementById('teacher_picker');
             const nameInput = document.getElementById('name');
-
+            const rombelInput = document.getElementById('rombel');
             function toggleBorrowerType() {
                 const isGuru = typeGuru && typeGuru.checked;
                 if (guruWrapper) guruWrapper.classList.toggle('d-none', !isGuru);
                 if (muridNisWrapper) muridNisWrapper.classList.toggle('d-none', isGuru);
-                if (muridClassWrapper) muridClassWrapper.classList.toggle('d-none', isGuru);
+                if (manualNameWrapper) manualNameWrapper.classList.toggle('d-none', !isGuru);
+                nisInput.required = !isGuru;
+                nameInput.required = isGuru;
                 if (isGuru) {
                     nameInput.placeholder = 'Nama Guru / Pengajar';
                 } else {
-                    nameInput.placeholder = 'Nama Siswa';
+                    nameInput.value = '';
+                    rombelInput.value = '';
+                    nisFeedback.innerHTML = '';
                 }
             }
 
@@ -535,10 +533,13 @@
             // Lookup NIS Otomatis
             async function lookupNis() {
                 const nis = nisInput.value.trim();
+                nameInput.value = '';
+                rombelInput.value = '';
                 if (!nis) {
                     nisFeedback.innerHTML = '<span class="text-danger">Masukkan NIS terlebih dahulu.</span>';
                     return;
                 }
+    
 
                 nisFeedback.innerHTML = '<span class="text-muted">Mencari siswa...</span>';
 

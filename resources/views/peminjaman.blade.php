@@ -41,6 +41,17 @@
             </div>
         </div>
 
+        @if ($errors->any())
+            <div class="alert alert-danger rounded-3 mb-4">
+                <strong>Gagal mencatat peminjaman:</strong>
+                <ul class="mb-0 mt-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <form action="{{ route('peminjaman.store') }}" method="POST" id="loan-form">
             @csrf
             <input type="hidden" name="id_student" id="id_student" value="{{ old('id_student') }}">
@@ -654,13 +665,17 @@
 
                         const dueDateValue = data.booking.booking_date;
                         const dueTimeValue = data.booking.end_time;
-                        const dueTimeOption = Array.from(dueTime.options).find(option => option.value === dueTimeValue);
-                        if (!dueTimeOption) {
-                            dueTime.add(new Option(dueTimeValue, dueTimeValue, true, true));
+                        const bookingDueStr = `${dueDateValue}T${dueTimeValue}`;
+
+                        if (!borrowedAtInput.value || bookingDueStr >= borrowedAtInput.value) {
+                            const dueTimeOption = Array.from(dueTime.options).find(option => option.value === dueTimeValue);
+                            if (!dueTimeOption) {
+                                dueTime.add(new Option(dueTimeValue, dueTimeValue, true, true));
+                            }
+                            dueDate.value = dueDateValue;
+                            dueTime.value = dueTimeValue;
+                            syncDueAt();
                         }
-                        dueDate.value = dueDateValue;
-                        dueTime.value = dueTimeValue;
-                        syncDueAt();
                     } else {
                         studentMessage.textContent = 'Siswa berhasil ditemukan.';
                     }

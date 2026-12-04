@@ -1,12 +1,16 @@
 @extends('layout.app')
 
+@push('css')
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+@endpush
+
 @push('style')
     <style>
         .report-card-stat {
             border-radius: 16px;
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
-
+x`
         .report-card-stat:hover {
             transform: translateY(-2px);
             box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05) !important;
@@ -281,7 +285,7 @@
         </div>
 
         <div class="table-responsive">
-            <table class="table table-hover table-report mb-0 w-100">
+            <table id="table-laporan" class="table table-hover table-report mb-0 w-100">
                 <thead>
                     <tr>
                         <th style="width: 50px;" class="text-center">No</th>
@@ -299,80 +303,49 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($loans as $index => $item)
-                        <tr>
-                            <td class="text-center text-muted">{{ $index + 1 }}</td>
-                            <td>
-                                <span class="fw-semibold text-dark d-block">{{ $item['code'] }}</span>
-                                <span class="badge {{ $item['type'] === 'Reguler' ? 'bg-primary-subtle text-primary' : ($item['type'] === 'Ujian' ? 'bg-warning-subtle text-warning' : 'bg-info-subtle text-info-emphasis') }}" style="font-size: 10px;">
-                                    {{ $item['type'] }}
-                                </span>
-                            </td>
-                            <td>
-                                <span class="fw-semibold text-dark d-block">{{ $item['borrower'] }}</span>
-                                <small class="text-muted">{{ $item['identity'] }}</small>
-                            </td>
-                            <td>
-                                <span class="fw-bold text-primary font-monospace d-block">{{ $item['laptop_sn'] }}</span>
-                                <small class="text-muted">{{ $item['laptop_name'] }}</small>
-                            </td>
-                            <td>
-                                <span class="text-dark">{{ $item['borrowed_at'] }}</span>
-                            </td>
-                            <td>
-                                <span class="text-dark">{{ $item['returned_at'] }}</span>
-                            </td>
-                            <td>
-                                <span class="badge bg-light text-dark border">{{ $item['room'] }}</span>
-                            </td>
-                            <td>
-                                <span class="text-dark small">{{ $item['borrow_responsible'] }}</span>
-                            </td>
-                            <td>
-                                <span class="text-dark small">{{ $item['return_responsible'] }}</span>
-                            </td>
-                            <td>
-                                <span class="badge {{ str_contains($item['return_condition'], 'hilang') || str_contains($item['return_condition'], 'rusak') ? 'bg-danger' : (str_contains($item['return_condition'], 'kurang_baik') ? 'bg-warning text-dark' : 'bg-success-subtle text-success') }}">
-                                    {{ $item['return_condition'] }}
-                                </span>
-                            </td>
-                            <td class="small">{{ $item['return_notes'] }}</td>
-                            <td class="text-center">
-                                @if (in_array($item['status'], ['dikembalikan', 'selesai', 'returned']))
-                                    <span class="badge-status-returned">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                        Dikembalikan
-                                    </span>
-                                @elseif (in_array($item['status'], ['dipinjam', 'berlangsung', 'borrowed']))
-                                    <span class="badge-status-borrowed">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                                        {{ $item['type'] === 'Ujian' ? 'Berlangsung' : 'Dipinjam' }}
-                                    </span>
-                                @elseif (in_array($item['status'], ['overdue', 'terlambat']))
-                                    <span class="badge-status-overdue">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                                        Terlambat
-                                    </span>
-                                @else
-                                    <span class="badge bg-secondary">{{ ucfirst($item['status']) }}</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="12" class="text-center py-5 text-muted">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="mb-2 text-secondary opacity-50">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                    <line x1="9" y1="15" x2="15" y2="15"></line>
-                                </svg>
-                                <p class="mb-0 fw-semibold">Tidak ada transaksi peminjaman pada periode {{ $monthNames[$month] ?? '' }} {{ $year }}.</p>
-                                <small class="text-secondary">Silakan ubah filter bulan atau tahun di atas.</small>
-                            </td>
-                        </tr>
-                    @endforelse
                 </tbody>
             </table>
         </div>
     </div>
 </div>
 @endsection
+
+@push('script')
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            $('#table-laporan').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: '{{ route('laporan.index', ['bulan' => $month, 'tahun' => $year, 'kategori' => $category]) }}',
+                language: {
+                    search: 'Cari:',
+                    lengthMenu: 'Tampilkan _MENU_ data',
+                    info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+                    infoEmpty: 'Tidak ada data untuk ditampilkan',
+                    infoFiltered: '(difilter dari _MAX_ total data)',
+                    zeroRecords: 'Data yang dicari tidak ditemukan',
+                    emptyTable: 'Belum ada data pada periode ini',
+                    processing: 'Memuat data...'
+                },
+                columns: [
+                    { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false, className: 'text-center text-muted' },
+                    { data: 'code_type', name: 'code' },
+                    { data: 'borrower_info', name: 'borrower' },
+                    { data: 'laptop_info', name: 'laptop_sn' },
+                    { data: 'borrowed_at', name: 'borrowed_at' },
+                    { data: 'returned_at', name: 'returned_at' },
+                    { data: 'room', name: 'room' },
+                    { data: 'borrow_responsible', name: 'borrow_responsible' },
+                    { data: 'return_responsible', name: 'return_responsible' },
+                    { data: 'return_condition', name: 'return_condition' },
+                    { data: 'return_notes', name: 'return_notes' },
+                    { data: 'status_badge', name: 'status', className: 'text-center' }
+                ]
+            });
+        });
+    </script>
+@endpush
